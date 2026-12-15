@@ -70,3 +70,37 @@ export interface PlanConflict {
   proposed?: string;
   message: string;
 }
+
+export type PlanValidationCode =
+  | "INVALID_PLAN"
+  | "INVALID_PLAN_VERSION"
+  | "INVALID_PROJECT"
+  | "INVALID_PACKAGE_MANAGER"
+  | "INVALID_COMPONENT_REFERENCE"
+  | "DUPLICATE_SELECTED_COMPONENT"
+  | "MISSING_SELECTED_COMPONENT"
+  | "INVALID_COMPONENT"
+  | "DUPLICATE_RESOLVED_COMPONENT"
+  | "MISSING_COMPONENT_DEPENDENCY"
+  | "UNREFERENCED_RESOLVED_COMPONENT"
+  | "INVALID_OPERATION"
+  | "UNSAFE_FILE_PATH"
+  | "DUPLICATE_FILE_OPERATION"
+  | "DUPLICATE_INSTALL_OPERATION"
+  | "INVALID_PACKAGE_NAME"
+  | "INVALID_PACKAGE_VERSION"
+  | "DEPENDENCY_GROUP_COLLISION"
+  | "EMPTY_INSTALL_OPERATION";
+
+export interface PlanValidationIssue {
+  code: PlanValidationCode;
+  severity: "error" | "warning";
+  path: string;
+  message: string;
+}
+
+export interface PlanValidationResult {
+  valid: boolean;
+  errors: PlanValidationIssue[];
+  warnings: PlanValidationIssue[];
+}
