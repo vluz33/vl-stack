@@ -1,4 +1,3 @@
-
 import { z } from "zod";
 
 const IdentifierSchema = z
@@ -22,13 +21,10 @@ export const ProjectMetadataSchema = z.object({
 
 export const ProjectConfigSchema = z.object({
   schemaVersion: z.literal(1).default(1),
-
   project: ProjectMetadataSchema,
-
   packageManager: z
     .enum(["pnpm", "npm", "yarn", "bun"])
     .default("pnpm"),
-
   applications: z
     .array(IdentifierSchema)
     .default([])
@@ -36,7 +32,6 @@ export const ProjectConfigSchema = z.object({
       (items) => new Set(items).size === items.length,
       "Existem aplicações duplicadas",
     ),
-
   packages: z
     .array(IdentifierSchema)
     .default([])
@@ -44,20 +39,23 @@ export const ProjectConfigSchema = z.object({
       (items) => new Set(items).size === items.length,
       "Existem pacotes duplicados",
     ),
-
-  technologies: z
-    .record(z.string(), z.string())
-    .default({}),
-
-  features: z
-    .record(z.string(), z.boolean())
-    .default({}),
+  recipes: z
+    .array(IdentifierSchema)
+    .default([])
+    .refine(
+      (items) => new Set(items).size === items.length,
+      "Existem receitas duplicadas",
+    ),
+  presets: z
+    .array(IdentifierSchema)
+    .default([])
+    .refine(
+      (items) => new Set(items).size === items.length,
+      "Existem presets duplicados",
+    ),
+  technologies: z.record(z.string(), z.string()).default({}),
+  features: z.record(z.string(), z.boolean()).default({}),
 });
 
-export type ProjectConfig = z.infer<
-  typeof ProjectConfigSchema
->;
-
-export type ProjectConfigInput = z.input<
-  typeof ProjectConfigSchema
->;
+export type ProjectConfig = z.infer<typeof ProjectConfigSchema>;
+export type ProjectConfigInput = z.input<typeof ProjectConfigSchema>;

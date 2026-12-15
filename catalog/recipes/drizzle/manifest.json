@@ -5,5 +5,11 @@
   "name": "Drizzle ORM",
   "version": "0.1.0",
   "description": "Integração de ORM com Drizzle.",
-  "dependencies": []
+  "dependencies": [],
+  "packageDependencies": {
+    "drizzle-orm": "^0.44.0"
+  },
+  "devPackageDependencies": {
+    "drizzle-kit": "^0.31.0"
+  }
 }

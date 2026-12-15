@@ -58,6 +58,15 @@ importers:
         specifier: ^4.1.0
         version: 4.6.7
 
+  packages/engine:
+    dependencies:
+      '@vl-stack/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@vl-stack/registry':
+        specifier: workspace:*
+        version: link:../registry
+
   packages/registry:
     dependencies:
       '@vl-stack/contracts':
