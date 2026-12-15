@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "kind": "application",
+  "id": "tanstack-start",
+  "name": "TanStack Start",
+  "version": "0.1.0",
+  "description": "Aplicação web baseada em TanStack Start.",
+  "dependencies": []
+}

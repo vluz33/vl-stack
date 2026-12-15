@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "kind": "preset",
+  "id": "fullstack",
+  "name": "Fullstack",
+  "version": "0.1.0",
+  "description": "Composição inicial de aplicações e bibliotecas para um projeto fullstack.",
+  "dependencies": [
+    { "kind": "application", "id": "tanstack-start" },
+    { "kind": "package", "id": "core" },
+    { "kind": "recipe", "id": "drizzle" }
+  ]
+}

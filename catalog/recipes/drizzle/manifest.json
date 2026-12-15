@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "kind": "recipe",
+  "id": "drizzle",
+  "name": "Drizzle ORM",
+  "version": "0.1.0",
+  "description": "Integração de ORM com Drizzle.",
+  "dependencies": []
+}

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "kind": "package",
+  "id": "core",
+  "name": "Core",
+  "version": "0.1.0",
+  "description": "Biblioteca compartilhada de regras e funcionalidades centrais.",
+  "dependencies": []
+}

@@ -1,0 +1,16 @@
+{
+  "name": "@vl-stack/config",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@vl-stack/contracts": "workspace:*",
+    "jiti": "^2.6.1"
+  }
+}
