@@ -56,3 +56,6 @@ export type {
   ExecutionRunnerOptions,
   ExecutionRunResult,
 } from "./execution-runner";
+
+export { acquireProjectExecutionLock } from "./project-lock";
+export type { ProjectLock } from "./project-lock";

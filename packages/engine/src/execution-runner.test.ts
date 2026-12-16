@@ -183,7 +183,11 @@ describe("runExecutionPlan", () => {
 
     expect(result.status).toBe("rollback-failed");
 
-    if (result.status === "blocked" || result.status === "completed") {
+    if (
+      result.status === "blocked" ||
+      result.status === "completed" ||
+      result.status === "lock-failed"
+    ) {
       throw new Error("Era esperada uma falha durante a execução.");
     }
 

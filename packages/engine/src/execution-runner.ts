@@ -10,6 +10,7 @@ import {
   type OperationExecutionResult,
 } from "./operation-executor";
 import { saveExecutionJournal } from "./journal-store";
+import { acquireProjectExecutionLock } from "./project-lock";
 import { preflightExecutionPlan } from "./preflight";
 import type { ExecutionPlan } from "./types";
 
@@ -18,30 +19,56 @@ interface CompletedOperation {
   result: OperationExecutionResult;
 }
 
+type PreflightResult = Awaited<ReturnType<typeof preflightExecutionPlan>>;
+
 export interface ExecutionRunnerOptions {
   commandExecutor?: CommandExecutor;
 }
 
 export type ExecutionRunResult =
   | {
+      status: "lock-failed";
+      preflight: null;
+      journal: null;
+      error: string;
+    }
+  | {
       status: "blocked";
-      preflight: Awaited<ReturnType<typeof preflightExecutionPlan>>;
+      preflight: PreflightResult;
       journal: null;
     }
   | {
       status: "completed";
-      preflight: Awaited<ReturnType<typeof preflightExecutionPlan>>;
+      preflight: PreflightResult;
       journal: ExecutionJournal;
     }
   | {
       status: "rolled-back" | "rollback-failed";
-      preflight: Awaited<ReturnType<typeof preflightExecutionPlan>>;
+      preflight: PreflightResult;
       journal: ExecutionJournal;
       error: string;
     };
 
 function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function getProjectRoot(input: unknown): string | null {
+  if (!isRecord(input) || !isRecord(input.project)) {
+    return null;
+  }
+
+  const root = input.project.root;
+
+  if (typeof root !== "string" || root.trim().length === 0) {
+    return null;
+  }
+
+  return root;
 }
 
 function getExecutionOrder(plan: ExecutionPlan): number[] {
@@ -59,9 +86,9 @@ function getExecutionOrder(plan: ExecutionPlan): number[] {
     .map(({ index }) => index);
 }
 
-export async function runExecutionPlan(
+async function executeLockedPlan(
   input: unknown,
-  options: ExecutionRunnerOptions = {},
+  options: ExecutionRunnerOptions,
 ): Promise<ExecutionRunResult> {
   const preflight = await preflightExecutionPlan(input);
 
@@ -141,8 +168,7 @@ export async function runExecutionPlan(
   await saveExecutionJournal(journal);
 
   // Uma operação que falhou pode ter produzido efeitos parciais.
-  // Sem um mecanismo específico de compensação, não declaramos
-  // que ela foi revertida com sucesso.
+  // Não declaramos sua reversão sem uma compensação comprovável.
   if (failedIndex !== null) {
     journal = transitionExecutionJournal(journal, {
       type: "operation-rollback-failed",
@@ -193,4 +219,44 @@ export async function runExecutionPlan(
     journal,
     error: executionError,
   };
+}
+
+export async function runExecutionPlan(
+  input: unknown,
+  options: ExecutionRunnerOptions = {},
+): Promise<ExecutionRunResult> {
+  const projectRoot = getProjectRoot(input);
+
+  // Sem uma raiz utilizável, não há como adquirir o lock.
+  // O preflight ainda pode explicar os erros de configuração.
+  if (projectRoot === null) {
+    const preflight = await preflightExecutionPlan(input);
+
+    return {
+      status: "blocked",
+      preflight,
+      journal: null,
+    };
+  }
+
+  let lock;
+
+  try {
+    lock = await acquireProjectExecutionLock(projectRoot);
+  } catch (error) {
+    return {
+      status: "lock-failed",
+      preflight: null,
+      journal: null,
+      error: getErrorMessage(error),
+    };
+  }
+
+  // O lock permanece ativo durante o preflight, execução e rollback.
+  // O finally tenta liberá-lo em qualquer caminho de saída.
+  try {
+    return await executeLockedPlan(input, options);
+  } finally {
+    await lock.release();
+  }
 }
