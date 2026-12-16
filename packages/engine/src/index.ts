@@ -4,6 +4,11 @@ export { readProjectSnapshot } from "./project-snapshot";
 export { validateExecutionPlan } from "./validator";
 export { preflightExecutionPlan } from "./preflight";
 
+export {
+  createExecutionJournal,
+  transitionExecutionJournal,
+} from "./execution-journal";
+
 export type {
   DependencyConflict,
   EngineInput,
@@ -22,3 +27,11 @@ export type {
   ExecutionPreflightResult,
   PreflightError,
 } from "./preflight";
+
+export type {
+  ExecutionJournal,
+  JournalEvent,
+  JournalOperation,
+  JournalOperationStatus,
+  JournalStatus,
+} from "./execution-journal";
