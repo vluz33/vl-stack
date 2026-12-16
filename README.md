@@ -36,13 +36,13 @@ Primary goals:
 
 ## Core concepts
 
-| Concept | Responsibility | Example |
-|---|---|---|
-| Application | Executable application in the generated project | TanStack Start web, Expo mobile, Elysia backend |
-| Package | Reusable library shared by applications | Core, contracts, database access |
-| Recipe | Technology integration or implementation choice | Drizzle, PostgreSQL, Better Auth |
-| Preset | Composition of applications, packages, and recipes | Fullstack starter |
-| Generator | Produces a code artifact in an existing project | CRUD resource, endpoint, auth module |
+| Concept     | Responsibility                                     | Example                                         |
+| ----------- | -------------------------------------------------- | ----------------------------------------------- |
+| Application | Executable application in the generated project    | TanStack Start web, Expo mobile, Elysia backend |
+| Package     | Reusable library shared by applications            | Core, contracts, database access                |
+| Recipe      | Technology integration or implementation choice    | Drizzle, PostgreSQL, Better Auth                |
+| Preset      | Composition of applications, packages, and recipes | Fullstack starter                               |
+| Generator   | Produces a code artifact in an existing project    | CRUD resource, endpoint, auth module            |
 
 These categories are intentionally distinct. A technology such as PostgreSQL is not itself an application; a recipe describes an integration, while a package is a reusable unit in the resulting monorepo.
 
@@ -50,24 +50,24 @@ These categories are intentionally distinct. A technology such as PostgreSQL is 
 
 The initial target ecosystem is TypeScript and Node.js, managed as a pnpm monorepo.
 
-| Area | Preferred technology |
-|---|---|
-| Runtime / language | Node.js 22+, TypeScript |
-| Package manager | pnpm (contracts also recognize npm, yarn, bun) |
-| Web | TanStack Start + React |
-| Mobile | Expo + React Native |
-| Backend | Elysia |
-| Database | PostgreSQL |
-| ORM | Drizzle |
-| Authentication | Better Auth |
-| Schemas/contracts | Zod |
-| Server state | TanStack Query |
-| Web UI | shadcn/ui |
-| Mobile UI | react-native-reusables |
-| CLI | Commander; interactive prompts planned |
-| Config loading | jiti |
-| Tests | Vitest |
-| Lint/format | ESLint + Prettier |
+| Area               | Preferred technology                           |
+| ------------------ | ---------------------------------------------- |
+| Runtime / language | Node.js 22+, TypeScript                        |
+| Package manager    | pnpm (contracts also recognize npm, yarn, bun) |
+| Web                | TanStack Start + React                         |
+| Mobile             | Expo + React Native                            |
+| Backend            | Elysia                                         |
+| Database           | PostgreSQL                                     |
+| ORM                | Drizzle                                        |
+| Authentication     | Better Auth                                    |
+| Schemas/contracts  | Zod                                            |
+| Server state       | TanStack Query                                 |
+| Web UI             | shadcn/ui                                      |
+| Mobile UI          | react-native-reusables                         |
+| CLI                | Commander; interactive prompts planned         |
+| Config loading     | jiti                                           |
+| Tests              | Vitest                                         |
+| Lint/format        | ESLint + Prettier                              |
 
 This is the preferred stack direction, not a claim that every integration is implemented or mandatory. The catalog should support alternative combinations as it grows.
 
@@ -131,27 +131,27 @@ Each component is described by a `manifest.json`. The registry validates the man
 
 ## Current implementation status
 
-| Area | Status | Details |
-|---|---|---|
-| pnpm workspace | Implemented | Workspace packages recognized by pnpm |
-| CLI | Minimal implementation | Commander entry point and `info` |
-| Contracts | Implemented | Zod schemas and tests |
-| Config | Implemented | Declarative TS config loading and validation |
-| Registry | Implemented | Discovery, manifest validation, resolution, cycle detection |
-| Planner | Implemented | Component expansion, deduplication, dependency merging |
-| Conflict detector | Implemented | File and dependency conflicts |
-| Project snapshot | Implemented | Reads package metadata and planned paths; checks unsafe paths/symlinks |
-| Plan validator | Implemented | Structural and semantic plan validation |
-| Preflight | Implemented | Combines validation, snapshot, and conflict checks |
-| Execution journal | Implemented | Operation states and rollback lifecycle transitions |
-| Journal store | Implemented | Validated JSON persistence, temp file, fsync and rename |
-| File writer | Implemented | Exclusive no-overwrite creation, content hash, guarded rollback |
-| Execution Runner | Next | Coordinates operations, journal, and rollback |
-| Dependency installation | Pending | Package-manager process adapters |
-| Interactive creation | Pending | Prompts and complete CLI workflow |
-| Full catalog | Pending | Real combinations of apps, packages, recipes, presets |
-| Generators | Planned | Artifact generation in existing projects |
-| Doctor / diagnostics | Planned | Project consistency and drift checks |
+| Area                    | Status                 | Details                                                                |
+| ----------------------- | ---------------------- | ---------------------------------------------------------------------- |
+| pnpm workspace          | Implemented            | Workspace packages recognized by pnpm                                  |
+| CLI                     | Minimal implementation | Commander entry point and `info`                                       |
+| Contracts               | Implemented            | Zod schemas and tests                                                  |
+| Config                  | Implemented            | Declarative TS config loading and validation                           |
+| Registry                | Implemented            | Discovery, manifest validation, resolution, cycle detection            |
+| Planner                 | Implemented            | Component expansion, deduplication, dependency merging                 |
+| Conflict detector       | Implemented            | File and dependency conflicts                                          |
+| Project snapshot        | Implemented            | Reads package metadata and planned paths; checks unsafe paths/symlinks |
+| Plan validator          | Implemented            | Structural and semantic plan validation                                |
+| Preflight               | Implemented            | Combines validation, snapshot, and conflict checks                     |
+| Execution journal       | Implemented            | Operation states and rollback lifecycle transitions                    |
+| Journal store           | Implemented            | Validated JSON persistence, temp file, fsync and rename                |
+| File writer             | Implemented            | Exclusive no-overwrite creation, content hash, guarded rollback        |
+| Execution Runner        | Next                   | Coordinates operations, journal, and rollback                          |
+| Dependency installation | Pending                | Package-manager process adapters                                       |
+| Interactive creation    | Pending                | Prompts and complete CLI workflow                                      |
+| Full catalog            | Pending                | Real combinations of apps, packages, recipes, presets                  |
+| Generators              | Planned                | Artifact generation in existing projects                               |
+| Doctor / diagnostics    | Planned                | Project consistency and drift checks                                   |
 
 ### Latest reported quality baseline
 
@@ -299,61 +299,69 @@ pnpm test
 
 Root scripts currently include:
 
-| Script | Purpose |
-|---|---|
-| `pnpm dev` | Run the configured development entry point |
-| `pnpm build` | Build workspace packages |
-| `pnpm typecheck` | TypeScript checks across packages |
-| `pnpm test` | Run package tests |
-| `pnpm lint` | ESLint |
-| `pnpm format` | Format files with Prettier |
-| `pnpm format:check` | Verify formatting without writing changes |
+| Script              | Purpose                                    |
+| ------------------- | ------------------------------------------ |
+| `pnpm dev`          | Run the configured development entry point |
+| `pnpm build`        | Build workspace packages                   |
+| `pnpm typecheck`    | TypeScript checks across packages          |
+| `pnpm test`         | Run package tests                          |
+| `pnpm lint`         | ESLint                                     |
+| `pnpm format`       | Format files with Prettier                 |
+| `pnpm format:check` | Verify formatting without writing changes  |
 
 The root `package.json` is authoritative for exact script definitions.
 
 ## CLI commands: implemented and planned
 
-| Command | Intended responsibility | Status |
-|---|---|---|
-| `vl info` | Display VL Stack information | Basic version implemented |
-| `vl create` | Create from prompts or config | Planned |
-| `vl add` | Add a component to an existing project | Planned |
-| `vl remove` | Remove a component with dependency checks | Planned |
-| `vl generate` | Run a code generator | Planned |
-| `vl doctor` | Diagnose configuration and project health | Planned |
-| `vl update` | Explicitly update managed metadata/catalog references | Planned |
-| `vl list` | List catalog components | Planned |
+| Command       | Intended responsibility                               | Status                    |
+| ------------- | ----------------------------------------------------- | ------------------------- |
+| `vl info`     | Display VL Stack information                          | Basic version implemented |
+| `vl create`   | Create from prompts or config                         | Planned                   |
+| `vl add`      | Add a component to an existing project                | Planned                   |
+| `vl remove`   | Remove a component with dependency checks             | Planned                   |
+| `vl generate` | Run a code generator                                  | Planned                   |
+| `vl doctor`   | Diagnose configuration and project health             | Planned                   |
+| `vl update`   | Explicitly update managed metadata/catalog references | Planned                   |
+| `vl list`     | List catalog components                               | Planned                   |
 
 ## Roadmap
 
 ### Phase 1 — Foundation (implemented)
+
 Workspace, contracts, config loader, catalog registry, manifest validation, dependency resolution and cycle detection.
 
 **Exit criterion:** valid configurations and catalog entries resolve deterministically; invalid references fail with useful errors.
 
 ### Phase 2 — Planning and preflight (implemented)
+
 Execution plan, dependency merge/conflict checks, project snapshot, plan validator, and preflight.
 
 **Exit criterion:** the engine can explain intended changes and reject unsafe plans without mutating the project.
 
 ### Phase 3 — Execution infrastructure (in progress)
+
 Journal, journal persistence, and File Writer are implemented. Next: Execution Runner, deterministic operation order, journal updates, reverse rollback, and structured results.
 
 **Exit criterion:** file-operation plans execute with auditable state and controlled failure recovery.
 
 ### Phase 4 — Dependency installation
+
 Define package-manager adapters; implement pnpm first; invoke processes with argument arrays rather than shell interpolation; capture output and exit codes; handle timeouts/cancellation; journal the install operation; define lockfile/package manifest recovery.
 
 ### Phase 5 — End-to-end project creation
+
 Connect config, registry, planner, preflight, preview, and runner; add interactive prompts; support config-driven creation; create a minimal functional preset.
 
 ### Phase 6 — Catalog expansion
+
 Add core applications and packages, database/ORM/auth/UI recipes, compatibility metadata, and composition tests.
 
 ### Phase 7 — Generators and maintenance
+
 Add/remove components, generate artifacts, track managed files, detect drift, and implement `vl doctor` and explicit migration/update workflows.
 
 ### Phase 8 — Public release and ecosystem
+
 Documentation, examples, catalog authoring guide, contribution guide, semantic versioning, release automation, compatibility matrix, security review, and multiplatform CI.
 
 ## Current limitations

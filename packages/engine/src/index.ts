@@ -17,6 +17,9 @@ export {
 
 export { writePlannedFile, rollbackFileWrite } from "./file-writer";
 
+export { executePlanOperation, executeCommand } from "./operation-executor";
+export { runExecutionPlan } from "./execution-runner";
+
 export type {
   DependencyConflict,
   EngineInput,
@@ -42,3 +45,14 @@ export type {
 } from "./execution-journal";
 
 export type { FileWriteReceipt, FileWriteResult } from "./file-writer";
+
+export type {
+  CommandExecutor,
+  CommandResult,
+  OperationExecutionResult,
+} from "./operation-executor";
+
+export type {
+  ExecutionRunnerOptions,
+  ExecutionRunResult,
+} from "./execution-runner";
