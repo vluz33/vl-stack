@@ -37,6 +37,7 @@ describe("Engine Planner", () => {
       dependencies?: Array<{ kind: string; id: string }>;
       packageDependencies?: Record<string, string>;
       devPackageDependencies?: Record<string, string>;
+      files?: Array<{ path: string; content: string }>;
     } = {},
   ) {
     return {
@@ -46,6 +47,7 @@ describe("Engine Planner", () => {
       name: id,
       version: "1.0.0",
       description: `Componente ${id}`,
+      files: options.files ?? [],
       dependencies: options.dependencies ?? [],
       packageDependencies: options.packageDependencies ?? {},
       devPackageDependencies: options.devPackageDependencies ?? {},
@@ -120,6 +122,87 @@ describe("Engine Planner", () => {
       "core",
       "drizzle",
     ]);
+  });
+
+
+  it("deve renderizar arquivos de template usando o contexto do projeto", async () => {
+    await createComponent(
+      "applications/web",
+      manifest("application", "web", {
+        files: [
+          {
+            path: "README.md",
+            content: "# {{project.name}}\n\n{{project.description}}\n{{project.packageManager}}",
+          },
+        ],
+      }),
+    );
+    const registry = await loadRegistry(root);
+    const plan = createExecutionPlan({
+      projectRoot: "/tmp/meu-projeto",
+      config: createConfig(),
+      registry,
+    });
+
+    expect(plan.operations).toContainEqual({
+      type: "write-file",
+      path: "README.md",
+      content: "# meu-projeto\n\nProjeto de teste\npnpm",
+    });
+  });
+
+  it("deve rejeitar caminhos de template que escapam da raiz", async () => {
+    await createComponent(
+      "applications/web",
+      manifest("application", "web", {
+        files: [{ path: "../outside.txt", content: "unsafe" }],
+      }),
+    );
+    const registry = await loadRegistry(root);
+
+    expect(() => createExecutionPlan({
+      projectRoot: "/tmp/meu-projeto",
+      config: createConfig(),
+      registry,
+    })).toThrow("Caminho de template inseguro");
+  });
+
+  it("deve rejeitar variáveis desconhecidas nos templates", async () => {
+    await createComponent(
+      "applications/web",
+      manifest("application", "web", {
+        files: [{ path: "README.md", content: "{{unknown.value}}" }],
+      }),
+    );
+    const registry = await loadRegistry(root);
+
+    expect(() => createExecutionPlan({
+      projectRoot: "/tmp/meu-projeto",
+      config: createConfig(),
+      registry,
+    })).toThrow('Variável de template desconhecida "unknown.value"');
+  });
+
+  it("deve rejeitar dois componentes que geram o mesmo caminho", async () => {
+    await createComponent(
+      "applications/web",
+      manifest("application", "web", {
+        files: [{ path: "README.md", content: "web" }],
+      }),
+    );
+    await createComponent(
+      "packages/core",
+      manifest("package", "core", {
+        files: [{ path: "README.md", content: "core" }],
+      }),
+    );
+    const registry = await loadRegistry(root);
+
+    expect(() => createExecutionPlan({
+      projectRoot: "/tmp/meu-projeto",
+      config: createConfig(),
+      registry,
+    })).toThrow('Arquivo de template duplicado "README.md"');
   });
 
   it("deve consolidar dependências dos componentes", async () => {

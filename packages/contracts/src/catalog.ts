@@ -21,6 +21,15 @@ export const ComponentReferenceSchema = z
 
 export type ComponentReference = z.infer<typeof ComponentReferenceSchema>;
 
+export const ComponentFileSchema = z
+  .object({
+    path: z.string().min(1),
+    content: z.string(),
+  })
+  .strict();
+
+export type ComponentFile = z.infer<typeof ComponentFileSchema>;
+
 export const ComponentManifestSchema = z
   .object({
     schemaVersion: z.literal(1).default(1),
@@ -37,6 +46,7 @@ export const ComponentManifestSchema = z
         "Use uma versão no formato semântico, como 1.0.0",
       ),
     description: z.string().min(1),
+    files: z.array(ComponentFileSchema).default([]),
     dependencies: z.array(ComponentReferenceSchema).default([]),
     packageDependencies: z.record(z.string(), z.string()).default({}),
     devPackageDependencies: z.record(z.string(), z.string()).default({}),

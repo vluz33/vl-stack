@@ -5,6 +5,67 @@ import type {
 } from "@vl-stack/contracts";
 import type { DependencyConflict, EngineInput, ExecutionPlan } from "./types";
 
+const TEMPLATE_TOKEN = /\{\{([a-zA-Z][a-zA-Z0-9_.]*)\}\}/g;
+
+type TemplateContext = Record<string, string>;
+
+function renderTemplate(content: string, context: TemplateContext, component: string): string {
+  return content.replace(TEMPLATE_TOKEN, (_token, key: string) => {
+    const value = context[key];
+    if (value === undefined) {
+      throw new Error(`Variável de template desconhecida "${key}" em ${component}`);
+    }
+    return value;
+  }).replace(/\{\{[^{}]*\}\}/g, (token) => {
+    throw new Error(`Expressão de template inválida ${token} em ${component}`);
+  });
+}
+
+function validateTemplatePath(path: string, component: string): string {
+  if (path.includes("\\") || path.startsWith("/") || /^[a-zA-Z]:/.test(path)) {
+    throw new Error(`Caminho de template inseguro "${path}" em ${component}`);
+  }
+  const segments = path.split("/");
+  if (segments.some((segment) => !segment || segment === "." || segment === "..")) {
+    throw new Error(`Caminho de template inseguro "${path}" em ${component}`);
+  }
+  return segments.join("/");
+}
+
+function createFileOperations(
+  components: ComponentManifest[],
+  input: EngineInput,
+): ExecutionPlan["operations"] {
+  const context: TemplateContext = {
+    "project.name": input.config.project.name,
+    "project.scope": input.config.project.scope,
+    "project.description": input.config.project.description ?? "",
+    "project.packageManager": input.config.packageManager,
+  };
+  const files = new Map<string, { content: string; component: string }>();
+
+  for (const component of components) {
+    const componentName = `${component.kind}:${component.id}`;
+    for (const file of component.files) {
+      const path = validateTemplatePath(file.path, componentName);
+      const existing = files.get(path);
+      if (existing) {
+        throw new Error(`Arquivo de template duplicado "${path}" declarado por ${existing.component} e ${componentName}`);
+      }
+      files.set(path, {
+        content: renderTemplate(file.content, context, componentName),
+        component: componentName,
+      });
+    }
+  }
+
+  return [...files.entries()].map(([path, file]) => ({
+    type: "write-file" as const,
+    path,
+    content: file.content,
+  }));
+}
+
 function getSelectedComponents(
   config: EngineInput["config"],
 ): ComponentReference[] {
@@ -122,7 +183,10 @@ export function createExecutionPlan(input: EngineInput): ExecutionPlan {
     "devPackageDependencies",
   );
 
-  const operations: ExecutionPlan["operations"] = [];
+  const operations: ExecutionPlan["operations"] = createFileOperations(
+    resolvedComponents,
+    input,
+  );
 
   if (
     Object.keys(dependencies).length > 0 ||

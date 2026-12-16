@@ -15,6 +15,7 @@ function createManifest(
     name: id,
     version: "1.0.0",
     description: `Componente ${id}`,
+    files: [],
     dependencies,
     packageDependencies: {},
     devPackageDependencies: {},

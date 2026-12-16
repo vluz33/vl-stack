@@ -248,7 +248,7 @@ This illustrates the intended configuration model. Identifiers are only usable w
 
 ## Catalog manifest model
 
-A manifest declares component identity and kind, semantic version, name, description, component dependencies, runtime package dependencies, and development package dependencies.
+A manifest declares component identity and kind, semantic version, name, description, component dependencies, runtime package dependencies, development package dependencies, and (optionally) generated files.
 
 Illustrative example (not a verbatim current catalog file):
 
@@ -265,7 +265,7 @@ Illustrative example (not a verbatim current catalog file):
 }
 ```
 
-The actual schema in `packages/contracts` is authoritative.
+The actual schema in `packages/contracts` is authoritative. The optional `files` array contains relative `path` and text `content` entries. The Planner renders the supported project tokens and converts them to `write-file` operations; it does not write to disk directly. See [`docs/catalog-templates.md`](docs/catalog-templates.md) for the format, supported variables, and path-safety rules.
 
 ## Execution safety and recovery
 
@@ -369,8 +369,7 @@ Documentation, examples, catalog authoring guide, contribution guide, semantic v
 - VL Stack is not yet a complete scaffolding product.
 - The CLI is minimal.
 - The catalog contains only representative entries.
-- The Execution Runner is not implemented yet.
-- Package-manager dependency installation is pending.
+- The catalog still contains only representative entries; complete application and shared-package templates are pending.
 - Interactive prompts and end-to-end generation are pending.
 - The example config may mention components not yet present in the catalog.
 - Broader operating-system and filesystem testing is still required.
