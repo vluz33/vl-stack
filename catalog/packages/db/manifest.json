@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "kind": "package",
+  "id": "db",
+  "name": "Database",
+  "version": "0.1.0",
+  "description": "Persistência PostgreSQL compartilhada com Drizzle ORM e migrations.",
+  "files": [
+    {
+      "path": "packages/db/package.json",
+      "content": "{\n  \"name\": \"{{project.scope}}/db\",\n  \"version\": \"0.1.0\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"exports\": {\n    \".\": \"./src/index.ts\",\n    \"./schema\": \"./src/schema/index.ts\"\n  },\n  \"scripts\": {\n    \"typecheck\": \"tsc --noEmit\",\n    \"db:generate\": \"drizzle-kit generate\",\n    \"db:migrate\": \"drizzle-kit migrate\",\n    \"db:studio\": \"drizzle-kit studio\"\n  },\n  \"dependencies\": {\n    \"drizzle-orm\": \"^0.44.0\",\n    \"postgres\": \"^3.4.7\"\n  },\n  \"devDependencies\": {\n    \"drizzle-kit\": \"^0.31.0\",\n    \"typescript\": \"^5.9.0\",\n    \"@types/node\": \"^22.0.0\"\n  }\n}"
+    },
+    {
+      "path": "packages/db/tsconfig.json",
+      "content": "{\n  \"compilerOptions\": { \"target\": \"ES2022\", \"module\": \"ESNext\", \"moduleResolution\": \"Bundler\", \"strict\": true, \"skipLibCheck\": true, \"noEmit\": true, \"verbatimModuleSyntax\": true },\n  \"include\": [\"src/**/*.ts\", \"drizzle.config.ts\"]\n}"
+    },
+    {
+      "path": "packages/db/drizzle.config.ts",
+      "content": "import { defineConfig } from \"drizzle-kit\";\n\nexport default defineConfig({\n  schema: \"./src/schema/index.ts\",\n  out: \"./drizzle\",\n  dialect: \"postgresql\",\n  dbCredentials: { url: process.env.DATABASE_URL ?? \"\" },\n});\n"
+    },
+    {
+      "path": "packages/db/src/index.ts",
+      "content": "export * from \"./client\";\nexport * from \"./schema\";\n"
+    },
+    {
+      "path": "packages/db/src/client.ts",
+      "content": "import { drizzle } from \"drizzle-orm/postgres-js\";\nimport postgres from \"postgres\";\nimport * as schema from \"./schema\";\n\nexport function createDatabase(url: string) {\n  if (!url) throw new Error(\"DATABASE_URL não foi definida.\");\n  const client = postgres(url);\n  return { client, db: drizzle(client, { schema }) };\n}\n"
+    },
+    {
+      "path": "packages/db/src/schema/index.ts",
+      "content": "import { pgTable, text, timestamp, uuid } from \"drizzle-orm/pg-core\";\n\nexport const users = pgTable(\"users\", {\n  id: uuid(\"id\").defaultRandom().primaryKey(),\n  name: text(\"name\").notNull(),\n  email: text(\"email\").notNull().unique(),\n  createdAt: timestamp(\"created_at\", { withTimezone: true }).defaultNow().notNull(),\n});\n"
+    },
+    {
+      "path": "packages/db/.env.example",
+      "content": "DATABASE_URL=postgresql://postgres:postgres@localhost:5432/app\n"
+    },
+    {
+      "path": "packages/db/README.md",
+      "content": "# DB\n\nCamada de persistência PostgreSQL usando Drizzle ORM e o driver `postgres`.\n\n## Uso\nConfigure `DATABASE_URL` no ambiente da aplicação que instancia o banco e use `createDatabase(url)`. Não importe este pacote em código executado no navegador ou no bundle mobile.\n\n## Scripts\n- `db:generate`: gera migrations a partir do schema.\n- `db:migrate`: aplica migrations.\n- `db:studio`: abre Drizzle Studio.\n\n## Segurança\nNunca exponha `DATABASE_URL` no frontend. A conexão deve ser criada somente no backend/ambiente server.\n"
+    }
+  ],
+  "dependencies": [],
+  "packageDependencies": {
+    "drizzle-orm": "^0.44.0",
+    "postgres": "^3.4.7"
+  },
+  "devPackageDependencies": {
+    "drizzle-kit": "^0.31.0",
+    "typescript": "^5.9.0"
+  }
+}

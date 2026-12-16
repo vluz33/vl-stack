@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "kind": "package",
+  "id": "auth",
+  "name": "Authentication",
+  "version": "0.1.0",
+  "description": "Autenticação compartilhada com Better Auth e pontos de entrada separados para server, web e mobile.",
+  "files": [
+    {
+      "path": "packages/auth/package.json",
+      "content": "{\n  \"name\": \"{{project.scope}}/auth\", \"version\": \"0.1.0\", \"private\": true, \"type\": \"module\",\n  \"exports\": { \".\": \"./src/index.ts\", \"./server\": \"./src/server.ts\", \"./web\": \"./src/web.ts\", \"./mobile\": \"./src/mobile.ts\" },\n  \"scripts\": { \"typecheck\": \"tsc --noEmit\" },\n  \"dependencies\": { \"better-auth\": \"^1.3.0\" },\n  \"devDependencies\": { \"typescript\": \"^5.9.0\" }\n}"
+    },
+    {
+      "path": "packages/auth/tsconfig.json",
+      "content": "{\n  \"compilerOptions\": { \"target\": \"ES2022\", \"module\": \"ESNext\", \"moduleResolution\": \"Bundler\", \"strict\": true, \"skipLibCheck\": true, \"noEmit\": true, \"verbatimModuleSyntax\": true },\n  \"include\": [\"src/**/*.ts\"]\n}"
+    },
+    {
+      "path": "packages/auth/src/index.ts",
+      "content": "export type AuthClientEnvironment = { baseURL: string };\n"
+    },
+    {
+      "path": "packages/auth/src/server.ts",
+      "content": "import { betterAuth } from \"better-auth\";\n\n/** Recebe as opções completas do Better Auth no ambiente server.\n * Configure o adapter Drizzle no backend para manter a dependência de banco explícita.\n */\nexport function createAuth(options: Parameters<typeof betterAuth>[0]) {\n  return betterAuth(options);\n}\n"
+    },
+    {
+      "path": "packages/auth/src/web.ts",
+      "content": "export { createAuthClient } from \"better-auth/react\";\n"
+    },
+    {
+      "path": "packages/auth/src/mobile.ts",
+      "content": "// A integração mobile é configurada no app Expo com o plugin oficial do Better Auth.\n// Este módulo não importa APIs de navegador nem dependências nativas.\nexport type MobileAuthConfig = { baseURL: string };\n"
+    },
+    {
+      "path": "packages/auth/.env.example",
+      "content": "BETTER_AUTH_SECRET=replace-with-a-long-random-secret\nBETTER_AUTH_URL=http://localhost:3000\n"
+    },
+    {
+      "path": "packages/auth/README.md",
+      "content": "# Auth\n\nAutenticação centralizada com Better Auth. O servidor é a autoridade de sessão; web e mobile consomem a mesma API.\n\n## Entradas\n- `@scope/auth/server`: fábrica da instância Better Auth no backend. Recebe as opções oficiais, incluindo adapter Drizzle quando configurado.\n- `@scope/auth/web`: cliente React para web.\n- `@scope/auth/mobile`: contrato de configuração para integração Expo no app mobile.\n\n## Variáveis\n- `BETTER_AUTH_SECRET`: segredo forte e exclusivo por ambiente.\n- `BETTER_AUTH_URL`: URL pública/base do servidor de autenticação.\n\nNunca importe `server` em código cliente nem exponha segredos no bundle web/mobile.\n"
+    }
+  ],
+  "dependencies": [],
+  "packageDependencies": {
+    "better-auth": "^1.3.0"
+  },
+  "devPackageDependencies": {
+    "typescript": "^5.9.0"
+  }
+}

@@ -4,6 +4,39 @@
   "id": "core",
   "name": "Core",
   "version": "0.1.0",
-  "description": "Biblioteca compartilhada de regras e funcionalidades centrais.",
-  "dependencies": []
+  "description": "Tipos, schemas e regras de domínio compartilhadas, sem acoplamento a frameworks.",
+  "files": [
+    {
+      "path": "packages/core/package.json",
+      "content": "{\n  \"name\": \"{{project.scope}}/core\", \"version\": \"0.1.0\", \"private\": true, \"type\": \"module\",\n  \"exports\": { \".\": \"./src/index.ts\" },\n  \"scripts\": { \"typecheck\": \"tsc --noEmit\", \"test\": \"vitest run\" },\n  \"dependencies\": { \"zod\": \"^4.1.0\" },\n  \"devDependencies\": { \"typescript\": \"^5.9.0\", \"vitest\": \"^3.2.0\" }\n}"
+    },
+    {
+      "path": "packages/core/tsconfig.json",
+      "content": "{\n  \"compilerOptions\": { \"target\": \"ES2022\", \"module\": \"ESNext\", \"moduleResolution\": \"Bundler\", \"strict\": true, \"skipLibCheck\": true, \"noEmit\": true, \"verbatimModuleSyntax\": true },\n  \"include\": [\"src/**/*.ts\"]\n}"
+    },
+    {
+      "path": "packages/core/src/index.ts",
+      "content": "export * from \"./result\";\nexport * from \"./schemas\";\n"
+    },
+    {
+      "path": "packages/core/src/result.ts",
+      "content": "export type Result<T, E = Error> =\n  | { ok: true; value: T }\n  | { ok: false; error: E };\n\nexport const ok = <T>(value: T): Result<T, never> => ({ ok: true, value });\nexport const err = <E>(error: E): Result<never, E> => ({ ok: false, error });\n"
+    },
+    {
+      "path": "packages/core/src/schemas.ts",
+      "content": "import { z } from \"zod\";\n\nexport const idSchema = z.string().trim().min(1);\nexport const paginationSchema = z.object({\n  page: z.number().int().positive().default(1),\n  pageSize: z.number().int().positive().max(100).default(20),\n});\nexport type Pagination = z.infer<typeof paginationSchema>;\n"
+    },
+    {
+      "path": "packages/core/README.md",
+      "content": "# Core\n\nBiblioteca de domínio compartilhada. Mantém tipos, schemas, validações e utilitários sem dependência de frameworks de UI ou infraestrutura.\n\n## Estrutura\n- `src/result.ts`: tipo Result para fluxos explícitos de sucesso/erro.\n- `src/schemas.ts`: schemas Zod reutilizáveis.\n\n## Scripts\n- `pnpm --filter @scope/core typecheck`\n- `pnpm --filter @scope/core test`\n\nAdicione regras de negócio puras aqui; integrações com banco, HTTP e UI pertencem aos pacotes específicos.\n"
+    }
+  ],
+  "dependencies": [],
+  "packageDependencies": {
+    "zod": "^4.1.0"
+  },
+  "devPackageDependencies": {
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  }
 }

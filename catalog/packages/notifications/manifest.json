@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "kind": "package",
+  "id": "notifications",
+  "name": "Notifications",
+  "version": "0.1.0",
+  "description": "Notificações Web Push e integração mobile baseada em Expo Push Tokens.",
+  "files": [
+    {
+      "path": "packages/notifications/package.json",
+      "content": "{\n  \"name\": \"{{project.scope}}/notifications\", \"version\": \"0.1.0\", \"private\": true, \"type\": \"module\",\n  \"exports\": { \".\": \"./src/index.ts\", \"./web\": \"./src/web.ts\", \"./mobile\": \"./src/mobile.ts\" },\n  \"scripts\": { \"typecheck\": \"tsc --noEmit\" },\n  \"dependencies\": { \"web-push\": \"^3.6.7\" },\n  \"devDependencies\": { \"@types/web-push\": \"^3.6.4\", \"typescript\": \"^5.9.0\" }\n}"
+    },
+    {
+      "path": "packages/notifications/tsconfig.json",
+      "content": "{\n  \"compilerOptions\": { \"target\": \"ES2022\", \"module\": \"ESNext\", \"moduleResolution\": \"Bundler\", \"strict\": true, \"skipLibCheck\": true, \"noEmit\": true, \"verbatimModuleSyntax\": true },\n  \"include\": [\"src/**/*.ts\"]\n}"
+    },
+    {
+      "path": "packages/notifications/src/index.ts",
+      "content": "export type NotificationPayload = {\n  title: string;\n  body: string;\n  data?: Record<string, string>;\n};\n"
+    },
+    {
+      "path": "packages/notifications/src/web.ts",
+      "content": "import webpush from \"web-push\";\nimport type { NotificationPayload } from \"./index\";\n\nexport function createWebPush(options: { subject: string; publicKey: string; privateKey: string }) {\n  webpush.setVapidDetails(options.subject, options.publicKey, options.privateKey);\n  return {\n    send: (subscription: webpush.PushSubscription, payload: NotificationPayload) =>\n      webpush.sendNotification(subscription, JSON.stringify(payload)),\n  };\n}\n"
+    },
+    {
+      "path": "packages/notifications/src/mobile.ts",
+      "content": "// O backend envia notificações via Expo Push API; o app registra e envia seu token ao backend.\nexport type ExpoPushToken = string & { readonly __brand: \"ExpoPushToken\" };\n"
+    },
+    {
+      "path": "packages/notifications/.env.example",
+      "content": "WEB_PUSH_SUBJECT=mailto:admin@example.com\nWEB_PUSH_PUBLIC_KEY=\nWEB_PUSH_PRIVATE_KEY=\n"
+    },
+    {
+      "path": "packages/notifications/README.md",
+      "content": "# Notifications\n\nAbstração de notificações com dois canais: Web Push no navegador e tokens Expo para dispositivos móveis.\n\n## Web\nUse `createWebPush` somente no backend. Gere chaves VAPID por ambiente e armazene a chave privada como segredo.\n\n## Mobile\nO app Expo solicita permissão, obtém o Expo Push Token e o registra no backend. O envio ocorre no backend; credenciais privadas nunca devem entrar no bundle mobile.\n\n## Variáveis\n`WEB_PUSH_SUBJECT`, `WEB_PUSH_PUBLIC_KEY` e `WEB_PUSH_PRIVATE_KEY`.\n"
+    }
+  ],
+  "dependencies": [],
+  "packageDependencies": {
+    "web-push": "^3.6.7"
+  },
+  "devPackageDependencies": {
+    "@types/web-push": "^3.6.4",
+    "typescript": "^5.9.0"
+  }
+}

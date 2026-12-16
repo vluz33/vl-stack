@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "kind": "package",
+  "id": "ui",
+  "name": "UI",
+  "version": "0.1.0",
+  "description": "Componentes e contratos de interface com entradas separadas para web e mobile.",
+  "files": [
+    {
+      "path": "packages/ui/package.json",
+      "content": "{\n  \"name\": \"{{project.scope}}/ui\", \"version\": \"0.1.0\", \"private\": true, \"type\": \"module\",\n  \"exports\": { \".\": \"./src/index.ts\", \"./web\": \"./web/index.ts\", \"./mobile\": \"./mobile/index.ts\" },\n  \"scripts\": { \"typecheck\": \"tsc --noEmit\" },\n  \"peerDependencies\": { \"react\": \"^19.1.0\" },\n  \"devDependencies\": { \"@types/react\": \"^19.1.0\", \"typescript\": \"^5.9.0\" }\n}"
+    },
+    {
+      "path": "packages/ui/tsconfig.json",
+      "content": "{\n  \"compilerOptions\": { \"target\": \"ES2022\", \"module\": \"ESNext\", \"moduleResolution\": \"Bundler\", \"strict\": true, \"skipLibCheck\": true, \"noEmit\": true, \"jsx\": \"react-jsx\", \"verbatimModuleSyntax\": true },\n  \"include\": [\"src/**/*.ts\", \"web/**/*.ts\", \"web/**/*.tsx\", \"mobile/**/*.ts\", \"mobile/**/*.tsx\"]\n}"
+    },
+    {
+      "path": "packages/ui/src/index.ts",
+      "content": "export type { UIPlatform } from \"./platform\";\n"
+    },
+    {
+      "path": "packages/ui/src/platform.ts",
+      "content": "export type UIPlatform = \"web\" | \"mobile\";\n"
+    },
+    {
+      "path": "packages/ui/web/index.ts",
+      "content": "export * from \"./button\";\n"
+    },
+    {
+      "path": "packages/ui/web/button.tsx",
+      "content": "import type { ButtonHTMLAttributes } from \"react\";\n\nexport type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {\n  variant?: \"primary\" | \"secondary\" | \"ghost\";\n};\n\nexport function Button({ variant = \"primary\", className = \"\", ...props }: ButtonProps) {\n  return <button data-variant={variant} className={className} {...props} />;\n}\n"
+    },
+    {
+      "path": "packages/ui/mobile/index.ts",
+      "content": "// Componentes React Native serão exportados por esta entrada específica da plataforma.\nexport type { MobileComponentProps } from \"./types\";\n"
+    },
+    {
+      "path": "packages/ui/mobile/types.ts",
+      "content": "export type MobileComponentProps = { disabled?: boolean; accessibilityLabel?: string };\n"
+    },
+    {
+      "path": "packages/ui/README.md",
+      "content": "# UI\n\nPacote com fronteiras explícitas para componentes compartilhados, mantendo implementações específicas por plataforma.\n\n## Organização\n- `web/`: componentes React DOM; ponto de evolução para shadcn/ui e Radix.\n- `mobile/`: componentes React Native; ponto de evolução para react-native-reusables.\n- `src/`: tipos neutros de plataforma.\n\n## Importação\n- Web: `@scope/ui/web`\n- Mobile: `@scope/ui/mobile`\n\nNão importe componentes DOM em React Native nem componentes nativos no bundle web. Esta fase estabelece a separação arquitetural; não instala nem replica automaticamente os catálogos de componentes de shadcn ou react-native-reusables.\n"
+    }
+  ],
+  "dependencies": [],
+  "packageDependencies": {},
+  "devPackageDependencies": {
+    "@types/react": "^19.1.0",
+    "typescript": "^5.9.0"
+  }
+}
