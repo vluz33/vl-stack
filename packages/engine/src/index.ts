@@ -9,6 +9,12 @@ export {
   transitionExecutionJournal,
 } from "./execution-journal";
 
+export {
+  saveExecutionJournal,
+  loadExecutionJournal,
+  listExecutionJournals,
+} from "./journal-store";
+
 export type {
   DependencyConflict,
   EngineInput,
