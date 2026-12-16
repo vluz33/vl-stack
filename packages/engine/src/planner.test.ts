@@ -89,7 +89,14 @@ describe("Engine Planner", () => {
     return loadRegistry(root);
   }
 
-  function createConfig() {
+  function createConfig(
+    selection: {
+      applications?: string[];
+      packages?: string[];
+      recipes?: string[];
+      presets?: string[];
+    } = {},
+  ) {
     return ProjectConfigSchema.parse({
       project: {
         name: "meu-projeto",
@@ -97,10 +104,10 @@ describe("Engine Planner", () => {
         description: "Projeto de teste",
       },
       packageManager: "pnpm",
-      applications: ["web"],
-      packages: ["core"],
-      recipes: ["drizzle"],
-      presets: [],
+      applications: selection.applications ?? ["web"],
+      packages: selection.packages ?? ["core"],
+      recipes: selection.recipes ?? ["drizzle"],
+      presets: selection.presets ?? [],
     });
   }
 
@@ -140,7 +147,12 @@ describe("Engine Planner", () => {
     const registry = await loadRegistry(root);
     const plan = createExecutionPlan({
       projectRoot: "/tmp/meu-projeto",
-      config: createConfig(),
+      config: createConfig({
+      applications: ["web"],
+      packages: [],
+      recipes: [],
+      presets: [],
+    }),
       registry,
     });
 
@@ -162,7 +174,12 @@ describe("Engine Planner", () => {
 
     expect(() => createExecutionPlan({
       projectRoot: "/tmp/meu-projeto",
-      config: createConfig(),
+      config: createConfig({
+      applications: ["web"],
+      packages: [],
+      recipes: [],
+      presets: [],
+    }),
       registry,
     })).toThrow("Caminho de template inseguro");
   });
@@ -178,7 +195,12 @@ describe("Engine Planner", () => {
 
     expect(() => createExecutionPlan({
       projectRoot: "/tmp/meu-projeto",
-      config: createConfig(),
+      config: createConfig({
+      applications: ["web"],
+      packages: [],
+      recipes: [],
+      presets: [],
+    }),
       registry,
     })).toThrow('Variável de template desconhecida "unknown.value"');
   });
@@ -200,7 +222,12 @@ describe("Engine Planner", () => {
 
     expect(() => createExecutionPlan({
       projectRoot: "/tmp/meu-projeto",
-      config: createConfig(),
+      config: createConfig({
+        applications: ["web"],
+        packages: ["core"],
+        recipes: [],
+        presets: [],
+      }),
       registry,
     })).toThrow('Arquivo de template duplicado "README.md"');
   });

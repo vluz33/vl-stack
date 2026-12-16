@@ -49,3 +49,4 @@ temp/
 
 # Unused folders and files
 backup/
+.vl-stack/
