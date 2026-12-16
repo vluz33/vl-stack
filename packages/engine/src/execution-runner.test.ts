@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 import type { ExecutionPlan } from "./types";
 import type { CommandExecutor } from "./operation-executor";
-import { loadExecutionJournal, saveExecutionJournal } from "./journal-store";
+import { JournalPersistenceError, loadExecutionJournal, saveExecutionJournal } from "./journal-store";
 import { acquireProjectExecutionLock } from "./project-lock";
 import { runExecutionPlan } from "./execution-runner";
 
@@ -534,6 +534,96 @@ describe("runExecutionPlan", () => {
     }
 
     const saved = await loadExecutionJournal(root, result.journal.id);
+    expect(saved?.status).toBe("recovery-required");
+    expect(saved?.operations[0]?.status).toBe("rolled-back");
+  });
+
+  it("não executa uma operação quando seu journal foi publicado, mas a durabilidade não foi confirmada", async () => {
+    const root = await createProjectDirectory();
+    let saves = 0;
+    let commandCount = 0;
+
+    const result = await runExecutionPlan(
+      createPlan(root, [
+        {
+          type: "install-dependencies",
+          packageManager: "pnpm",
+          dependencies: { zod: "^4.1.0" },
+          devDependencies: {},
+        },
+      ]),
+      {
+        commandExecutor: async () => {
+          commandCount += 1;
+          return { stdout: "", stderr: "" };
+        },
+        saveJournal: async (journal) => {
+          saves += 1;
+
+          if (saves === 3) {
+            throw new JournalPersistenceError(
+              "Journal publicado, mas durabilidade não confirmada.",
+              true,
+              new Error("Falha simulada no fsync do diretório."),
+            );
+          }
+
+          await saveExecutionJournal(journal);
+        },
+      },
+    );
+
+    expect(result.status).toBe("recovery-required");
+    expect(commandCount).toBe(0);
+
+    if (result.status !== "recovery-required") {
+      throw new Error("Era esperada recuperação obrigatória.");
+    }
+
+    const saved = await loadExecutionJournal(root, result.journal.id);
+
+    expect(saved?.status).toBe("recovery-required");
+    expect(saved?.operations[0]?.status).toBe("running");
+  });
+
+  it("reverte uma operação quando o resultado foi publicado, mas a durabilidade não foi confirmada", async () => {
+    const root = await createProjectDirectory();
+    let saves = 0;
+
+    const result = await runExecutionPlan(
+      createPlan(root, [
+        {
+          type: "write-file",
+          path: "generated.ts",
+          content: "export const generated = true;\n",
+        },
+      ]),
+      {
+        saveJournal: async (journal) => {
+          saves += 1;
+
+          if (saves === 4) {
+            throw new JournalPersistenceError(
+              "Resultado publicado, mas durabilidade não confirmada.",
+              true,
+              new Error("Falha simulada no fsync do diretório."),
+            );
+          }
+
+          await saveExecutionJournal(journal);
+        },
+      },
+    );
+
+    expect(result.status).toBe("recovery-required");
+    expect(await pathExists(join(root, "generated.ts"))).toBe(false);
+
+    if (result.status !== "recovery-required") {
+      throw new Error("Era esperada recuperação obrigatória.");
+    }
+
+    const saved = await loadExecutionJournal(root, result.journal.id);
+
     expect(saved?.status).toBe("recovery-required");
     expect(saved?.operations[0]?.status).toBe("rolled-back");
   });
