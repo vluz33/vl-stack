@@ -211,7 +211,7 @@ export async function writePlannedFile(
           { cause: error },
         );
       }
-
+      await removeEmptyDirectories(root, createdDirectories);
       return {
         changed: false,
         receipt: {
