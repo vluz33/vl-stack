@@ -68,6 +68,9 @@ const nodeFileSystem: JournalStoreFileSystem = {
   unlink,
 };
 
+// Serializa gravações do mesmo diário dentro deste processo Node.js.
+const journalWriteQueues = new Map<string, Promise<void>>();
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -266,9 +269,9 @@ async function closeHandle(
   }
 }
 
-export async function saveExecutionJournal(
+async function saveExecutionJournalUnlocked(
   journal: ExecutionJournal,
-  fs: JournalStoreFileSystem = nodeFileSystem,
+  fs: JournalStoreFileSystem,
 ): Promise<void> {
   validateJournal(journal);
 
@@ -359,6 +362,36 @@ export async function saveExecutionJournal(
       : "Não foi possível persistir o Execution Journal.";
 
     throw new JournalPersistenceError(message, committed, cause);
+  }
+}
+
+export async function saveExecutionJournal(
+  journal: ExecutionJournal,
+  fs: JournalStoreFileSystem = nodeFileSystem,
+): Promise<void> {
+  validateJournal(journal);
+
+  // Captura o conteúdo no momento da solicitação, antes de entrar na fila.
+  const serialized = JSON.stringify(journal, null, 2);
+  const snapshot = JSON.parse(serialized) as ExecutionJournal;
+
+  const key = `${resolve(journal.projectRoot)}\\0${journal.id}`;
+  const previous = journalWriteQueues.get(key) ?? Promise.resolve();
+
+  // Uma falha anterior não impede a execução da próxima gravação.
+  const current = previous
+    .catch(() => undefined)
+    .then(() => saveExecutionJournalUnlocked(snapshot, fs));
+
+  journalWriteQueues.set(key, current);
+
+  try {
+    await current;
+  } finally {
+    // Não remove uma fila que já tenha recebido uma gravação posterior.
+    if (journalWriteQueues.get(key) === current) {
+      journalWriteQueues.delete(key);
+    }
   }
 }
 
