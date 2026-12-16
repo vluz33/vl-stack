@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { access, mkdtemp, readFile, rm } from "node:fs/promises";
+import { access, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import type { ExecutionPlan } from "./types";
 import type { CommandExecutor } from "./operation-executor";
-import { loadExecutionJournal } from "./journal-store";
+import { loadExecutionJournal, saveExecutionJournal } from "./journal-store";
+import { acquireProjectExecutionLock } from "./project-lock";
 import { runExecutionPlan } from "./execution-runner";
 
 const temporaryDirectories: string[] = [];
@@ -200,6 +201,52 @@ describe("runExecutionPlan", () => {
     expect(saved?.status).toBe("rollback-failed");
   });
 
+  it("persiste recibo parcial quando um comando de instalação falha", async () => {
+    const root = await createProjectDirectory();
+    let commandCount = 0;
+
+    const commandExecutor: CommandExecutor = async () => {
+      commandCount += 1;
+
+      if (commandCount === 2) {
+        throw new Error("Falha simulada no segundo comando.");
+      }
+
+      return { stdout: "", stderr: "" };
+    };
+
+    const plan = createPlan(root, [
+      {
+        type: "install-dependencies",
+        packageManager: "pnpm",
+        dependencies: { zod: "^4.1.0" },
+        devDependencies: { vitest: "^3.2.0" },
+      },
+    ]);
+
+    const result = await runExecutionPlan(plan, { commandExecutor });
+
+    expect(result.status).toBe("rollback-failed");
+
+    if (result.status !== "rollback-failed") {
+      throw new Error("Era esperada uma falha de rollback.");
+    }
+
+    expect(result.journal.operations[0]?.receipt).toEqual({
+      kind: "install-dependencies",
+      commandsCompleted: 1,
+      reversible: false,
+    });
+
+    const saved = await loadExecutionJournal(root, result.journal.id);
+
+    expect(saved?.operations[0]?.receipt).toEqual({
+      kind: "install-dependencies",
+      commandsCompleted: 1,
+      reversible: false,
+    });
+  });
+
   it("bloqueia caminhos inseguros no preflight", async () => {
     const root = await createProjectDirectory();
 
@@ -269,5 +316,225 @@ describe("runExecutionPlan", () => {
         args: ["add", "--save-dev", "vitest@^3.2.0"],
       },
     ]);
+  });
+
+  it("recusa uma segunda execução enquanto o projeto está bloqueado", async () => {
+    const root = await createProjectDirectory();
+    const lock = await acquireProjectExecutionLock(root);
+
+    try {
+      const result = await runExecutionPlan(createPlan(root));
+
+      expect(result.status).toBe("lock-failed");
+
+      if (result.status !== "lock-failed") {
+        throw new Error("Era esperada uma falha de aquisição do lock.");
+      }
+
+      expect(result.error).toContain("bloqueado");
+    } finally {
+      await lock.release();
+    }
+
+    const newLock = await acquireProjectExecutionLock(root);
+    await newLock.release();
+  });
+
+  it("libera o lock quando o preflight bloqueia o plano", async () => {
+    const root = await createProjectDirectory();
+
+    const plan = createPlan(root, [
+      {
+        type: "write-file",
+        path: "../outside.ts",
+        content: "unsafe",
+      },
+    ]);
+
+    const result = await runExecutionPlan(plan);
+
+    expect(result.status).toBe("blocked");
+
+    const lock = await acquireProjectExecutionLock(root);
+    await lock.release();
+  });
+
+  it("libera o lock após uma exceção inesperada durante a persistência", async () => {
+    const root = await createProjectDirectory();
+
+    await import("node:fs/promises").then(({ mkdir }) =>
+      mkdir(join(root, ".vl-stack"), { recursive: true }),
+    );
+
+    // Impede a criação do diretório de diários.
+    await writeFile(join(root, ".vl-stack", "executions"), "not-a-directory");
+
+    await expect(runExecutionPlan(createPlan(root))).rejects.toThrow();
+
+    // A aquisição seguinte comprova que o lock anterior foi liberado.
+    const lock = await acquireProjectExecutionLock(root);
+    await lock.release();
+  });
+
+  it("reverte uma escrita quando falha a persistência do sucesso da operação", async () => {
+    const root = await createProjectDirectory();
+    let saves = 0;
+
+    const result = await runExecutionPlan(
+      createPlan(root, [
+        {
+          type: "write-file",
+          path: "src/generated.ts",
+          content: "export const generated = true;\n",
+        },
+      ]),
+      {
+        saveJournal: async (journal) => {
+          saves += 1;
+
+          if (saves === 4) {
+            throw new Error("Falha simulada ao persistir sucesso.");
+          }
+
+          await saveExecutionJournal(journal);
+        },
+      },
+    );
+
+    expect(result.status).toBe("recovery-required");
+    expect(await pathExists(join(root, "src/generated.ts"))).toBe(false);
+
+    if (result.status !== "recovery-required") {
+      throw new Error("Era esperada recuperação obrigatória.");
+    }
+
+    const saved = await loadExecutionJournal(root, result.journal.id);
+    expect(saved?.status).toBe("recovery-required");
+    expect(saved?.operations[0]?.status).toBe("rolled-back");
+  });
+
+  it("continua o rollback quando falha a persistência do início da compensação", async () => {
+    const root = await createProjectDirectory();
+    let saves = 0;
+
+    const result = await runExecutionPlan(
+      createPlan(root, [
+        {
+          type: "write-file",
+          path: "first.ts",
+          content: "first",
+        },
+        {
+          type: "write-file",
+          path: "second.ts",
+          content: "second",
+        },
+        {
+          type: "install-dependencies",
+          packageManager: "pnpm",
+          dependencies: { zod: "^4.1.0" },
+          devDependencies: {},
+        },
+      ]),
+      {
+        commandExecutor: async () => {
+          throw new Error("Falha simulada na instalação.");
+        },
+        saveJournal: async (journal) => {
+          saves += 1;
+
+          if (saves === 9) {
+            throw new Error("Falha simulada ao iniciar rollback.");
+          }
+
+          await saveExecutionJournal(journal);
+        },
+      },
+    );
+
+    expect(result.status).toBe("recovery-required");
+    expect(await pathExists(join(root, "first.ts"))).toBe(false);
+    expect(await pathExists(join(root, "second.ts"))).toBe(false);
+  });
+
+  it("continua as demais compensações quando falha a persistência de uma delas", async () => {
+    const root = await createProjectDirectory();
+    let saves = 0;
+
+    const result = await runExecutionPlan(
+      createPlan(root, [
+        {
+          type: "write-file",
+          path: "first.ts",
+          content: "first",
+        },
+        {
+          type: "write-file",
+          path: "second.ts",
+          content: "second",
+        },
+        {
+          type: "install-dependencies",
+          packageManager: "pnpm",
+          dependencies: { zod: "^4.1.0" },
+          devDependencies: {},
+        },
+      ]),
+      {
+        commandExecutor: async () => {
+          throw new Error("Falha simulada na instalação.");
+        },
+        saveJournal: async (journal) => {
+          saves += 1;
+
+          if (saves === 11) {
+            throw new Error("Falha simulada ao persistir compensação.");
+          }
+
+          await saveExecutionJournal(journal);
+        },
+      },
+    );
+
+    expect(result.status).toBe("recovery-required");
+    expect(await pathExists(join(root, "first.ts"))).toBe(false);
+    expect(await pathExists(join(root, "second.ts"))).toBe(false);
+  });
+
+  it("reverte as operações quando falha a persistência da conclusão", async () => {
+    const root = await createProjectDirectory();
+    let saves = 0;
+
+    const result = await runExecutionPlan(
+      createPlan(root, [
+        {
+          type: "write-file",
+          path: "generated.ts",
+          content: "generated",
+        },
+      ]),
+      {
+        saveJournal: async (journal) => {
+          saves += 1;
+
+          if (saves === 5) {
+            throw new Error("Falha simulada ao persistir conclusão.");
+          }
+
+          await saveExecutionJournal(journal);
+        },
+      },
+    );
+
+    expect(result.status).toBe("recovery-required");
+    expect(await pathExists(join(root, "generated.ts"))).toBe(false);
+
+    if (result.status !== "recovery-required") {
+      throw new Error("Era esperada recuperação obrigatória.");
+    }
+
+    const saved = await loadExecutionJournal(root, result.journal.id);
+    expect(saved?.status).toBe("recovery-required");
+    expect(saved?.operations[0]?.status).toBe("rolled-back");
   });
 });

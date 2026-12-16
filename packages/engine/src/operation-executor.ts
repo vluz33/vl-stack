@@ -5,6 +5,10 @@ import {
   writePlannedFile,
   type FileWriteReceipt,
 } from "./file-writer";
+import type {
+  InstallDependenciesReceipt,
+  OperationReceipt,
+} from "./execution-journal";
 import type { PlanOperation } from "./types";
 
 export interface CommandResult {
@@ -19,8 +23,20 @@ export type CommandExecutor = (
 ) => Promise<CommandResult>;
 
 export interface OperationExecutionResult {
+  receipt: OperationReceipt;
   rollback?: () => Promise<void>;
   reversible: boolean;
+}
+
+export class OperationExecutionError extends Error {
+  constructor(
+    message: string,
+    public readonly receipt: OperationReceipt,
+    options?: ErrorOptions,
+  ) {
+    super(message, options);
+    this.name = "OperationExecutionError";
+  }
 }
 
 export const executeCommand: CommandExecutor = (command, args, cwd) =>
@@ -137,6 +153,16 @@ function getInstallCommands(
   return commands;
 }
 
+function createInstallReceipt(
+  commandsCompleted: number,
+): InstallDependenciesReceipt {
+  return {
+    kind: "install-dependencies",
+    commandsCompleted,
+    reversible: false,
+  };
+}
+
 export async function executePlanOperation(
   projectRoot: string,
   operation: PlanOperation,
@@ -147,6 +173,10 @@ export async function executePlanOperation(
     const receipt: FileWriteReceipt = result.receipt;
 
     return {
+      receipt: {
+        kind: "file-write",
+        ...receipt,
+      },
       reversible: true,
       rollback: result.changed
         ? () => rollbackFileWrite(projectRoot, receipt)
@@ -155,12 +185,26 @@ export async function executePlanOperation(
   }
 
   const commands = getInstallCommands(operation);
+  let commandsCompleted = 0;
 
   for (const item of commands) {
-    await commandExecutor(item.command, item.args, projectRoot);
+    try {
+      await commandExecutor(item.command, item.args, projectRoot);
+      commandsCompleted += 1;
+    } catch (error) {
+      const receipt = createInstallReceipt(commandsCompleted);
+      const message = error instanceof Error ? error.message : String(error);
+
+      throw new OperationExecutionError(
+        `Falha durante a instalação após ${commandsCompleted} comando(s) concluído(s): ${message}`,
+        receipt,
+        { cause: error },
+      );
+    }
   }
 
   return {
+    receipt: createInstallReceipt(commandsCompleted),
     reversible: false,
   };
 }

@@ -14,6 +14,7 @@ import type {
   ExecutionJournal,
   JournalOperationStatus,
   JournalStatus,
+  OperationReceipt,
 } from "./execution-journal";
 
 const JOURNAL_ID_PATTERN =
@@ -27,6 +28,7 @@ const JOURNAL_STATUSES = new Set<JournalStatus>([
   "completed",
   "rolled-back",
   "rollback-failed",
+  "recovery-required",
 ]);
 
 const OPERATION_STATUSES = new Set<JournalOperationStatus>([
@@ -43,6 +45,44 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function validateReceipt(value: unknown, index: number): OperationReceipt {
+  if (!isRecord(value)) {
+    throw new Error(`Recibo inválido na operação ${index}.`);
+  }
+
+  if (value.kind === "file-write") {
+    if (
+      typeof value.path !== "string" ||
+      value.path.length === 0 ||
+      typeof value.created !== "boolean" ||
+      typeof value.contentHash !== "string" ||
+      !/^[a-f0-9]{64}$/i.test(value.contentHash) ||
+      !Array.isArray(value.createdDirectories) ||
+      !value.createdDirectories.every(
+        (directory) => typeof directory === "string",
+      )
+    ) {
+      throw new Error(`Recibo de escrita inválido na operação ${index}.`);
+    }
+
+    return value as unknown as OperationReceipt;
+  }
+
+  if (value.kind === "install-dependencies") {
+    if (
+      !Number.isInteger(value.commandsCompleted) ||
+      (value.commandsCompleted as number) < 0 ||
+      value.reversible !== false
+    ) {
+      throw new Error(`Recibo de instalação inválido na operação ${index}.`);
+    }
+
+    return value as unknown as OperationReceipt;
+  }
+
+  throw new Error(`Tipo de recibo desconhecido na operação ${index}.`);
+}
+
 function validateJournal(
   value: unknown,
   expectedId?: string,
@@ -51,8 +91,8 @@ function validateJournal(
     throw new Error("Diário inválido: conteúdo não é um objeto.");
   }
 
-  if (value.journalVersion !== 1) {
-    throw new Error("Versão do Execution Journal não suportada.");
+  if (value.journalVersion !== 2) {
+    throw new Error("Versão do Execution Journal não suportada. Esperada: 2.");
   }
 
   if (
@@ -83,6 +123,31 @@ function validateJournal(
     throw new Error("Datas inválidas no Execution Journal.");
   }
 
+  if (
+    value.recoveryReason !== undefined &&
+    (typeof value.recoveryReason !== "string" ||
+      value.recoveryReason.trim().length === 0)
+  ) {
+    throw new Error("Motivo de recuperação inválido no Execution Journal.");
+  }
+
+  if (
+    value.executionError !== undefined &&
+    (typeof value.executionError !== "string" ||
+      value.executionError.trim().length === 0)
+  ) {
+    throw new Error("Erro de execução inválido no Execution Journal.");
+  }
+
+  if (
+    value.status === "recovery-required" &&
+    typeof value.recoveryReason !== "string"
+  ) {
+    throw new Error(
+      "Diário com recuperação pendente precisa informar o motivo.",
+    );
+  }
+
   if (!Array.isArray(value.operations)) {
     throw new Error("Lista de operações inválida no Execution Journal.");
   }
@@ -103,6 +168,10 @@ function validateJournal(
       !OPERATION_STATUSES.has(operation.status as JournalOperationStatus)
     ) {
       throw new Error(`Estrutura inválida na operação ${index}.`);
+    }
+
+    if (operation.receipt !== undefined) {
+      validateReceipt(operation.receipt, index);
     }
   }
 
@@ -129,10 +198,9 @@ async function ensureSafeDirectory(path: string): Promise<void> {
 
 async function getJournalDirectory(projectRoot: string): Promise<string> {
   const root = resolve(projectRoot);
-
   const rootStats = await lstat(root);
 
-  if (!rootStats.isDirectory()) {
+  if (rootStats.isSymbolicLink() || !rootStats.isDirectory()) {
     throw new Error("A raiz do projeto não é um diretório válido.");
   }
 

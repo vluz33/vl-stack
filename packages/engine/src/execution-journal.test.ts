@@ -41,7 +41,7 @@ describe("Execution Journal", () => {
       new Date("2026-12-15T12:00:00.000Z"),
     );
 
-    expect(journal.journalVersion).toBe(1);
+    expect(journal.journalVersion).toBe(2);
     expect(journal.id).toBeTruthy();
     expect(journal.status).toBe("pending");
     expect(journal.operations).toHaveLength(2);

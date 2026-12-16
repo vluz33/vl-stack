@@ -125,6 +125,8 @@ async function removeEmptyDirectories(
   projectRoot: string,
   directories: string[],
 ): Promise<void> {
+  const errors: unknown[] = [];
+
   for (const directory of [...directories].reverse()) {
     try {
       await rmdir(join(projectRoot, directory));
@@ -137,8 +139,19 @@ async function removeEmptyDirectories(
         continue;
       }
 
-      throw error;
+      errors.push(
+        new Error(`Não foi possível remover o diretório criado: ${directory}`, {
+          cause: error,
+        }),
+      );
     }
+  }
+
+  if (errors.length > 0) {
+    throw new AggregateError(
+      errors,
+      "Uma ou mais falhas ocorreram ao remover diretórios criados pela operação.",
+    );
   }
 }
 
@@ -238,18 +251,52 @@ export async function writePlannedFile(
       },
     };
   } catch (error) {
+    const cleanupErrors: unknown[] = [];
+
     if (handle) {
-      await handle.close().catch(() => undefined);
-      handle = undefined;
+      try {
+        await handle.close();
+      } catch (closeError) {
+        cleanupErrors.push(
+          new Error("Não foi possível fechar o arquivo parcialmente escrito.", {
+            cause: closeError,
+          }),
+        );
+      } finally {
+        handle = undefined;
+      }
     }
 
     if (created) {
-      await unlink(target).catch(() => undefined);
+      try {
+        await unlink(target);
+      } catch (unlinkError) {
+        if (!isErrno(unlinkError, "ENOENT")) {
+          cleanupErrors.push(
+            new Error(
+              "Não foi possível remover o arquivo parcialmente escrito.",
+              {
+                cause: unlinkError,
+              },
+            ),
+          );
+        }
+      }
     }
 
-    await removeEmptyDirectories(root, createdDirectories).catch(
-      () => undefined,
-    );
+    try {
+      await removeEmptyDirectories(root, createdDirectories);
+    } catch (directoryError) {
+      cleanupErrors.push(directoryError);
+    }
+
+    if (cleanupErrors.length > 0) {
+      throw new AggregateError(
+        [error, ...cleanupErrors],
+        "A operação de escrita falhou e a limpeza também encontrou erros.",
+        { cause: error },
+      );
+    }
 
     throw error;
   } finally {
