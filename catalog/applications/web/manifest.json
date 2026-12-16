@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "kind": "application",
+  "id": "web",
+  "name": "Web",
+  "version": "0.1.0",
+  "description": "Aplicação web pública com TanStack Start, React e TypeScript.",
+  "files": [
+    {
+      "path": "apps/web/package.json",
+      "content": "{\n  \"name\": \"{{project.scope}}/web\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"scripts\": {\"dev\": \"vite dev\", \"build\": \"vite build\", \"start\": \"node .output/server/index.mjs\", \"typecheck\": \"tsc --noEmit\"},\n  \"dependencies\": {\"@tanstack/react-start\": \"^1.132.0\", \"@tanstack/react-router\": \"^1.132.0\", \"react\": \"^19.1.0\", \"react-dom\": \"^19.1.0\"},\n  \"devDependencies\": {\"@types/node\": \"^22.0.0\", \"@types/react\": \"^19.1.0\", \"@types/react-dom\": \"^19.1.0\", \"typescript\": \"^5.9.0\", \"vite\": \"^7.1.0\"}\n}\n"
+    },
+    {
+      "path": "apps/web/README.md",
+      "content": "# {project.name} — Web\n\nAplicação web pública baseada em TanStack Start, React e TypeScript.\n\n## Desenvolvimento\n\n```bash\npnpm install\npnpm run dev\n```\n\n## Scripts\n\n- `dev`: inicia o ambiente de desenvolvimento.\n- `build`: gera a versão de produção.\n- `start`: inicia a versão de produção, quando aplicável.\n- `typecheck`: verifica os tipos TypeScript.\n\n## Configuração\n\nCopie `.env.example` para `.env` quando aplicável e ajuste os valores para o ambiente.\n"
+    },
+    {
+      "path": "apps/web/vite.config.ts",
+      "content": "import { defineConfig } from \"@tanstack/react-start/config\";\n\nexport default defineConfig({});\n"
+    },
+    {
+      "path": "apps/web/tsconfig.json",
+      "content": "{\n  \"compilerOptions\": {\n    \"target\": \"ES2022\", \"module\": \"ESNext\", \"moduleResolution\": \"Bundler\",\n    \"strict\": true, \"skipLibCheck\": true, \"jsx\": \"react-jsx\", \"noEmit\": true,\n    \"allowImportingTsExtensions\": true, \"verbatimModuleSyntax\": true\n  },\n  \"include\": [\"**/*.ts\", \"**/*.tsx\", \".tanstack/types/**/*\"]\n}\n"
+    },
+    {
+      "path": "apps/web/src/routes/__root.tsx",
+      "content": "import { HeadContent, Scripts, createRootRoute } from \"@tanstack/react-router\";\nimport type { ReactNode } from \"react\";\n\nexport const Route = createRootRoute({\n  head: () => ({ meta: [{ charSet: \"utf-8\" }, { name: \"viewport\", content: \"width=device-width, initial-scale=1\" }, { title: \"{{project.name}}\" }] }),\n  component: RootDocument,\n});\n\nfunction RootDocument({ children }: { children: ReactNode }) {\n  return <html lang=\"pt-BR\"><head><HeadContent /></head><body>{children}<Scripts /></body></html>;\n}\n"
+    },
+    {
+      "path": "apps/web/src/routes/index.tsx",
+      "content": "import { createFileRoute } from \"@tanstack/react-router\";\n\nexport const Route = createFileRoute(\"/\")({ component: HomePage });\n\nfunction HomePage() {\n  return <main><h1>{{project.name}}</h1><p>{{project.description}}</p></main>;\n}\n"
+    },
+    {
+      "path": "apps/web/src/router.tsx",
+      "content": "import { createRouter } from \"@tanstack/react-router\";\nimport { routeTree } from \"./routeTree.gen\";\n\nexport function getRouter() {\n  return createRouter({ routeTree });\n}\n\ndeclare module \"@tanstack/react-router\" {\n  interface Register { router: ReturnType<typeof getRouter> }\n}\n"
+    },
+    {
+      "path": "apps/web/.env.example",
+      "content": "NODE_ENV=development\n"
+    }
+  ],
+  "dependencies": [],
+  "packageDependencies": {},
+  "devPackageDependencies": {}
+}

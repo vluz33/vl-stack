@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "kind": "application",
+  "id": "mobile",
+  "name": "Mobile",
+  "version": "0.1.0",
+  "description": "Aplicativo nativo com Expo, Expo Router e React Native.",
+  "files": [
+    {
+      "path": "apps/mobile/package.json",
+      "content": "{\n  \"name\": \"{{project.scope}}/mobile\",\n  \"private\": true,\n  \"main\": \"expo-router/entry\",\n  \"scripts\": {\"dev\": \"expo start\", \"android\": \"expo start --android\", \"ios\": \"expo start --ios\", \"typecheck\": \"tsc --noEmit\"},\n  \"dependencies\": {\"expo\": \"~58.1.2\", \"expo-router\": \"~58.0.35\", \"react\": \"19.2.0\", \"react-native\": \"0.85.0\"},\n  \"devDependencies\": {\"@types/react\": \"~19.2.0\", \"typescript\": \"~5.9.2\"}\n}\n"
+    },
+    {
+      "path": "apps/mobile/README.md",
+      "content": "# {project.name} — Mobile\n\nAplicativo nativo multiplataforma com Expo, Expo Router e React Native.\n\n## Desenvolvimento\n\n```bash\npnpm install\npnpm run dev\n```\n\n## Scripts\n\n- `dev`: inicia o ambiente de desenvolvimento.\n- `build`: gera a versão de produção.\n- `start`: inicia a versão de produção, quando aplicável.\n- `typecheck`: verifica os tipos TypeScript.\n\n## Configuração\n\nCopie `.env.example` para `.env` quando aplicável e ajuste os valores para o ambiente.\n"
+    },
+    {
+      "path": "apps/mobile/app.json",
+      "content": "{\n  \"expo\": {\n    \"name\": \"{{project.name}}\",\n    \"slug\": \"vl-stack-mobile\",\n    \"scheme\": \"vlstackmobile\",\n    \"version\": \"1.0.0\",\n    \"orientation\": \"portrait\",\n    \"userInterfaceStyle\": \"automatic\",\n    \"plugins\": [\"expo-router\"],\n    \"experiments\": {\"typedRoutes\": true}\n  }\n}\n"
+    },
+    {
+      "path": "apps/mobile/tsconfig.json",
+      "content": "{\n  \"extends\": \"expo/tsconfig.base\",\n  \"compilerOptions\": {\"strict\": true, \"baseUrl\": \".\", \"paths\": {\"@/*\": [\"./*\"]}}\n}\n"
+    },
+    {
+      "path": "apps/mobile/app/_layout.tsx",
+      "content": "import { Stack } from \"expo-router\";\nimport { StatusBar } from \"expo-status-bar\";\n\nexport default function RootLayout() {\n  return <><StatusBar style=\"auto\" /><Stack screenOptions={{ headerShown: false }} /></>;\n}\n"
+    },
+    {
+      "path": "apps/mobile/app/index.tsx",
+      "content": "import { StyleSheet, Text, View } from \"react-native\";\n\nexport default function HomeScreen() {\n  return <View style={styles.container}><Text style={styles.title}>{{project.name}}</Text><Text>{{project.description}}</Text></View>;\n}\n\nconst styles = StyleSheet.create({ container: { flex: 1, alignItems: \"center\", justifyContent: \"center\", padding: 24 }, title: { fontSize: 28, fontWeight: \"700\", marginBottom: 12 } });\n"
+    },
+    {
+      "path": "apps/mobile/.env.example",
+      "content": "EXPO_PUBLIC_API_URL=http://localhost:3000\n"
+    }
+  ],
+  "dependencies": [],
+  "packageDependencies": {},
+  "devPackageDependencies": {}
+}

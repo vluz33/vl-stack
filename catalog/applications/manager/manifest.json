@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "kind": "application",
+  "id": "manager",
+  "name": "Manager",
+  "version": "0.1.0",
+  "description": "Painel administrativo separado com TanStack Start.",
+  "files": [
+    {
+      "path": "apps/manager/package.json",
+      "content": "{\n  \"name\": \"{{project.scope}}/manager\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"scripts\": {\"dev\": \"vite dev\", \"build\": \"vite build\", \"start\": \"node .output/server/index.mjs\", \"typecheck\": \"tsc --noEmit\"},\n  \"dependencies\": {\"@tanstack/react-start\": \"^1.132.0\", \"@tanstack/react-router\": \"^1.132.0\", \"react\": \"^19.1.0\", \"react-dom\": \"^19.1.0\"},\n  \"devDependencies\": {\"@types/node\": \"^22.0.0\", \"@types/react\": \"^19.1.0\", \"@types/react-dom\": \"^19.1.0\", \"typescript\": \"^5.9.0\", \"vite\": \"^7.1.0\"}\n}\n"
+    },
+    {
+      "path": "apps/manager/README.md",
+      "content": "# {project.name} — Manager\n\nPainel administrativo separado, baseado em TanStack Start, React e TypeScript.\n\n## Desenvolvimento\n\n```bash\npnpm install\npnpm run dev\n```\n\n## Scripts\n\n- `dev`: inicia o ambiente de desenvolvimento.\n- `build`: gera a versão de produção.\n- `start`: inicia a versão de produção, quando aplicável.\n- `typecheck`: verifica os tipos TypeScript.\n\n## Configuração\n\nCopie `.env.example` para `.env` quando aplicável e ajuste os valores para o ambiente.\n"
+    },
+    {
+      "path": "apps/manager/vite.config.ts",
+      "content": "import { defineConfig } from \"@tanstack/react-start/config\";\n\nexport default defineConfig({});\n"
+    },
+    {
+      "path": "apps/manager/tsconfig.json",
+      "content": "{\n  \"compilerOptions\": {\"target\":\"ES2022\",\"module\":\"ESNext\",\"moduleResolution\":\"Bundler\",\"strict\":true,\"skipLibCheck\":true,\"jsx\":\"react-jsx\",\"noEmit\":true,\"allowImportingTsExtensions\":true,\"verbatimModuleSyntax\":true},\n  \"include\": [\"**/*.ts\", \"**/*.tsx\", \".tanstack/types/**/*\"]\n}\n"
+    },
+    {
+      "path": "apps/manager/src/routes/__root.tsx",
+      "content": "import { HeadContent, Scripts, createRootRoute } from \"@tanstack/react-router\";\nimport type { ReactNode } from \"react\";\n\nexport const Route = createRootRoute({\n  head: () => ({ meta: [{ charSet: \"utf-8\" }, { name: \"viewport\", content: \"width=device-width, initial-scale=1\" }, { title: \"{{project.name}} · Manager\" }] }),\n  component: RootDocument,\n});\n\nfunction RootDocument({ children }: { children: ReactNode }) {\n  return <html lang=\"pt-BR\"><head><HeadContent /></head><body>{children}<Scripts /></body></html>;\n}\n"
+    },
+    {
+      "path": "apps/manager/src/routes/index.tsx",
+      "content": "import { createFileRoute } from \"@tanstack/react-router\";\n\nexport const Route = createFileRoute(\"/\")({ component: ManagerHome });\n\nfunction ManagerHome() {\n  return <main><h1>{{project.name}} · Manager</h1><p>Painel administrativo. Configure autenticação e permissões nas etapas de pacotes compartilhados.</p></main>;\n}\n"
+    },
+    {
+      "path": "apps/manager/src/router.tsx",
+      "content": "import { createRouter } from \"@tanstack/react-router\";\nimport { routeTree } from \"./routeTree.gen\";\n\nexport function getRouter() { return createRouter({ routeTree }); }\n\ndeclare module \"@tanstack/react-router\" { interface Register { router: ReturnType<typeof getRouter> } }\n"
+    },
+    {
+      "path": "apps/manager/.env.example",
+      "content": "NODE_ENV=development\n"
+    }
+  ],
+  "dependencies": [],
+  "packageDependencies": {},
+  "devPackageDependencies": {}
+}

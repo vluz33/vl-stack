@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "kind": "application",
+  "id": "backend",
+  "name": "Backend",
+  "version": "0.1.0",
+  "description": "API HTTP com Elysia e TypeScript.",
+  "files": [
+    {
+      "path": "apps/backend/package.json",
+      "content": "{\n  \"name\": \"{{project.scope}}/backend\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"scripts\": {\"dev\": \"tsx watch src/index.ts\", \"build\": \"tsc -p tsconfig.build.json\", \"start\": \"node dist/index.js\", \"typecheck\": \"tsc --noEmit\"},\n  \"dependencies\": {\"elysia\": \"^1.4.0\"},\n  \"devDependencies\": {\"@types/node\": \"^22.0.0\", \"tsx\": \"^4.20.0\", \"typescript\": \"^5.9.0\"}\n}\n"
+    },
+    {
+      "path": "apps/backend/README.md",
+      "content": "# {project.name} — Backend\n\nAPI HTTP baseada em Elysia e TypeScript.\n\n## Desenvolvimento\n\n```bash\npnpm install\npnpm run dev\n```\n\n## Scripts\n\n- `dev`: inicia o ambiente de desenvolvimento.\n- `build`: gera a versão de produção.\n- `start`: inicia a versão de produção, quando aplicável.\n- `typecheck`: verifica os tipos TypeScript.\n\n## Configuração\n\nCopie `.env.example` para `.env` quando aplicável e ajuste os valores para o ambiente.\n"
+    },
+    {
+      "path": "apps/backend/tsconfig.json",
+      "content": "{\n  \"compilerOptions\": {\"target\":\"ES2022\",\"module\":\"NodeNext\",\"moduleResolution\":\"NodeNext\",\"strict\":true,\"skipLibCheck\":true,\"outDir\":\"dist\",\"rootDir\":\"src\",\"types\":[\"node\"]},\n  \"include\": [\"src/**/*.ts\"]\n}\n"
+    },
+    {
+      "path": "apps/backend/tsconfig.build.json",
+      "content": "{\n  \"extends\": \"./tsconfig.json\",\n  \"compilerOptions\": {\"noEmit\": false, \"declaration\": true, \"sourceMap\": true}\n}\n"
+    },
+    {
+      "path": "apps/backend/src/index.ts",
+      "content": "import { Elysia } from \"elysia\";\n\nconst port = Number(process.env.PORT ?? 3000);\n\nconst app = new Elysia()\n  .get(\"/health\", () => ({ status: \"ok\", service: \"{{project.name}}-backend\" }))\n  .get(\"/\", () => ({ name: \"{{project.name}}\", description: \"{{project.description}}\" }))\n  .listen(port);\n\nconsole.log(`Backend disponível em http://localhost:${app.server?.port ?? port}`);\n"
+    },
+    {
+      "path": "apps/backend/.env.example",
+      "content": "PORT=3000\nNODE_ENV=development\n"
+    }
+  ],
+  "dependencies": [],
+  "packageDependencies": {},
+  "devPackageDependencies": {}
+}
