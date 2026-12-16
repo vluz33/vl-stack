@@ -28,3 +28,31 @@ Na raiz do monorepo:
 pnpm --filter @vl-stack/engine typecheck
 pnpm --filter @vl-stack/engine test
 ```
+
+## Project Generator
+
+O Engine expõe duas funções de alto nível para o fluxo de geração:
+
+- `prepareProject(input)`: resolve os componentes, compõe os templates, consolida dependências e retorna `plan` + `summary`. Não escreve arquivos nem executa comandos; é apropriada para preview e aprovação na CLI.
+- `generateProject(input, options)`: prepara o mesmo plano e o encaminha ao `runExecutionPlan`, preservando preflight, lock, journal, rollback e recuperação. Chamar esta função representa a autorização explícita para executar o plano.
+
+O resumo informa componentes selecionados/resolvidos, arquivos e dependências de produção/desenvolvimento. A geração continua limitada aos arquivos declarados pelos manifests e às operações suportadas pelo ExecutionPlan.
+
+### Exemplo
+
+```ts
+import { loadRegistry } from "@vl-stack/registry";
+import { prepareProject, generateProject } from "@vl-stack/engine";
+
+const registry = await loadRegistry("./catalog");
+const input = { projectRoot: "/caminho/do/projeto", config, registry };
+
+// Preview sem efeitos colaterais.
+const preview = prepareProject(input);
+console.log(preview.summary, preview.plan);
+
+// Após a aprovação do usuário, executar:
+const result = await generateProject(input);
+console.log(result.execution.status);
+```
+

@@ -1,4 +1,10 @@
 export { createExecutionPlan } from "./planner";
+export { prepareProject, generateProject } from "./project-generator";
+export type {
+  PreparedProject,
+  GenerateProjectResult,
+  ProjectGenerationSummary,
+} from "./project-generator";
 export { detectConflicts } from "./conflict-detector";
 export { readProjectSnapshot } from "./project-snapshot";
 export { validateExecutionPlan } from "./validator";
