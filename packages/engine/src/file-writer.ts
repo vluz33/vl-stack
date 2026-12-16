@@ -1,5 +1,13 @@
 import { createHash } from "node:crypto";
-import { lstat, mkdir, open, readFile, rmdir, unlink } from "node:fs/promises";
+import {
+  lstat,
+  mkdir,
+  open,
+  readFile,
+  rmdir,
+  unlink,
+  type FileHandle,
+} from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
 
 import type { WriteFileOperation } from "./types";
@@ -15,6 +23,24 @@ export interface FileWriteResult {
   receipt: FileWriteReceipt;
   changed: boolean;
 }
+
+export interface FileWriterFileSystem {
+  lstat: typeof lstat;
+  mkdir: typeof mkdir;
+  open: typeof open;
+  readFile: typeof readFile;
+  rmdir: typeof rmdir;
+  unlink: typeof unlink;
+}
+
+const defaultFileSystem: FileWriterFileSystem = {
+  lstat,
+  mkdir,
+  open,
+  readFile,
+  rmdir,
+  unlink,
+};
 
 function hashContent(content: string): string {
   return createHash("sha256").update(content, "utf8").digest("hex");
@@ -52,8 +78,11 @@ function normalizePath(input: string): string {
   return segments.join("/");
 }
 
-async function assertDirectory(path: string): Promise<void> {
-  const info = await lstat(path);
+async function assertDirectory(
+  path: string,
+  fs: FileWriterFileSystem,
+): Promise<void> {
+  const info = await fs.lstat(path);
 
   if (info.isSymbolicLink() || !info.isDirectory()) {
     throw new Error(`Diretório inseguro ou inválido: ${path}`);
@@ -63,11 +92,11 @@ async function assertDirectory(path: string): Promise<void> {
 async function ensureDirectories(
   projectRoot: string,
   relativeDirectory: string,
-): Promise<string[]> {
-  const created: string[] = [];
-
+  created: string[],
+  fs: FileWriterFileSystem,
+): Promise<void> {
   if (!relativeDirectory || relativeDirectory === ".") {
-    return created;
+    return;
   }
 
   const segments = relativeDirectory.split(sep);
@@ -81,14 +110,14 @@ async function ensureDirectories(
       : segment;
 
     try {
-      await assertDirectory(current);
+      await assertDirectory(current, fs);
     } catch (error) {
       if (!isErrno(error, "ENOENT")) {
         throw error;
       }
 
       try {
-        await mkdir(current, { mode: 0o755 });
+        await fs.mkdir(current, { mode: 0o755 });
         created.push(currentRelative);
       } catch (mkdirError) {
         if (!isErrno(mkdirError, "EEXIST")) {
@@ -96,22 +125,23 @@ async function ensureDirectories(
         }
       }
 
-      await assertDirectory(current);
+      await assertDirectory(current, fs);
     }
   }
-
-  return created;
 }
 
-async function readExistingFile(target: string): Promise<string | null> {
+async function readExistingFile(
+  target: string,
+  fs: FileWriterFileSystem,
+): Promise<string | null> {
   try {
-    const info = await lstat(target);
+    const info = await fs.lstat(target);
 
     if (info.isSymbolicLink() || !info.isFile()) {
       throw new Error(`Destino não é um arquivo regular: ${target}`);
     }
 
-    return await readFile(target, "utf8");
+    return await fs.readFile(target, "utf8");
   } catch (error) {
     if (isErrno(error, "ENOENT")) {
       return null;
@@ -124,12 +154,21 @@ async function readExistingFile(target: string): Promise<string | null> {
 async function removeEmptyDirectories(
   projectRoot: string,
   directories: string[],
+  fs: FileWriterFileSystem,
 ): Promise<void> {
   const errors: unknown[] = [];
 
   for (const directory of [...directories].reverse()) {
     try {
-      await rmdir(join(projectRoot, directory));
+      const target = resolve(projectRoot, directory);
+      const relativeTarget = relative(projectRoot, target);
+
+      if (relativeTarget === ".." || relativeTarget.startsWith(`..${sep}`)) {
+        throw new Error(`Diretório inseguro: ${directory}`);
+      }
+
+      await assertDirectory(target, fs);
+      await fs.rmdir(target);
     } catch (error) {
       if (
         isErrno(error, "ENOENT") ||
@@ -155,12 +194,30 @@ async function removeEmptyDirectories(
   }
 }
 
+async function closeHandle(
+  handle: FileHandle | undefined,
+  errors: unknown[],
+): Promise<void> {
+  if (!handle) {
+    return;
+  }
+
+  try {
+    await handle.close();
+  } catch (error) {
+    errors.push(
+      new Error("Não foi possível fechar o arquivo.", { cause: error }),
+    );
+  }
+}
+
 export async function writePlannedFile(
   projectRoot: string,
   operation: WriteFileOperation,
+  fs: FileWriterFileSystem = defaultFileSystem,
 ): Promise<FileWriteResult> {
   const root = resolve(projectRoot);
-  const rootInfo = await lstat(root);
+  const rootInfo = await fs.lstat(root);
 
   if (rootInfo.isSymbolicLink() || !rootInfo.isDirectory()) {
     throw new Error(`Raiz do projeto inválida ou insegura: ${root}`);
@@ -178,16 +235,21 @@ export async function writePlannedFile(
     throw new Error(`Destino fora da raiz do projeto: ${operation.path}`);
   }
 
-  const directory = dirname(target);
-  const relativeDirectory = relative(root, directory);
-  const createdDirectories = await ensureDirectories(root, relativeDirectory);
+  const createdDirectories: string[] = [];
   const contentHash = hashContent(operation.content);
 
   let created = false;
-  let handle: Awaited<ReturnType<typeof open>> | undefined;
+  let handle: FileHandle | undefined;
 
   try {
-    const existingContent = await readExistingFile(target);
+    await ensureDirectories(
+      root,
+      relative(root, dirname(target)),
+      createdDirectories,
+      fs,
+    );
+
+    const existingContent = await readExistingFile(target, fs);
 
     if (existingContent !== null) {
       if (existingContent !== operation.content) {
@@ -195,6 +257,8 @@ export async function writePlannedFile(
           `O arquivo já existe com conteúdo diferente: ${normalizedPath}`,
         );
       }
+
+      await removeEmptyDirectories(root, createdDirectories, fs);
 
       return {
         changed: false,
@@ -208,15 +272,14 @@ export async function writePlannedFile(
     }
 
     try {
-      // "wx" cria exclusivamente: nunca abre um arquivo existente.
-      handle = await open(target, "wx", 0o644);
+      handle = await fs.open(target, "wx", 0o644);
       created = true;
     } catch (error) {
       if (!isErrno(error, "EEXIST")) {
         throw error;
       }
 
-      const concurrentContent = await readExistingFile(target);
+      const concurrentContent = await readExistingFile(target, fs);
 
       if (concurrentContent !== operation.content) {
         throw new Error(
@@ -224,7 +287,9 @@ export async function writePlannedFile(
           { cause: error },
         );
       }
-      await removeEmptyDirectories(root, createdDirectories);
+
+      await removeEmptyDirectories(root, createdDirectories, fs);
+
       return {
         changed: false,
         receipt: {
@@ -247,37 +312,24 @@ export async function writePlannedFile(
         path: normalizedPath,
         created: true,
         contentHash,
-        createdDirectories,
+        createdDirectories: [...createdDirectories],
       },
     };
   } catch (error) {
     const cleanupErrors: unknown[] = [];
 
-    if (handle) {
-      try {
-        await handle.close();
-      } catch (closeError) {
-        cleanupErrors.push(
-          new Error("Não foi possível fechar o arquivo parcialmente escrito.", {
-            cause: closeError,
-          }),
-        );
-      } finally {
-        handle = undefined;
-      }
-    }
+    await closeHandle(handle, cleanupErrors);
+    handle = undefined;
 
     if (created) {
       try {
-        await unlink(target);
+        await fs.unlink(target);
       } catch (unlinkError) {
         if (!isErrno(unlinkError, "ENOENT")) {
           cleanupErrors.push(
             new Error(
               "Não foi possível remover o arquivo parcialmente escrito.",
-              {
-                cause: unlinkError,
-              },
+              { cause: unlinkError },
             ),
           );
         }
@@ -285,7 +337,7 @@ export async function writePlannedFile(
     }
 
     try {
-      await removeEmptyDirectories(root, createdDirectories);
+      await removeEmptyDirectories(root, createdDirectories, fs);
     } catch (directoryError) {
       cleanupErrors.push(directoryError);
     }
@@ -299,23 +351,20 @@ export async function writePlannedFile(
     }
 
     throw error;
-  } finally {
-    if (handle) {
-      await handle.close().catch(() => undefined);
-    }
   }
 }
 
 export async function rollbackFileWrite(
   projectRoot: string,
   receipt: FileWriteReceipt,
+  fs: FileWriterFileSystem = defaultFileSystem,
 ): Promise<void> {
   if (!receipt.created) {
     return;
   }
 
   const root = resolve(projectRoot);
-  const rootInfo = await lstat(root);
+  const rootInfo = await fs.lstat(root);
 
   if (rootInfo.isSymbolicLink() || !rootInfo.isDirectory()) {
     throw new Error(`Raiz do projeto inválida ou insegura: ${root}`);
@@ -329,43 +378,36 @@ export async function rollbackFileWrite(
     throw new Error(`Recibo aponta para fora do projeto: ${receipt.path}`);
   }
 
-  const currentContent = await readExistingFile(target);
+  const currentContent = await readExistingFile(target, fs);
 
   if (currentContent !== null) {
+    const before = await fs.lstat(target);
+
+    if (before.isSymbolicLink() || !before.isFile()) {
+      throw new Error(`Destino inseguro durante rollback: ${normalizedPath}`);
+    }
+
     if (hashContent(currentContent) !== receipt.contentHash) {
       throw new Error(
         `Rollback interrompido: o arquivo foi alterado após a criação: ${normalizedPath}`,
       );
     }
 
-    await unlink(target);
-  }
-
-  for (const directory of [...receipt.createdDirectories].reverse()) {
-    const normalizedDirectory = normalizePath(directory);
-    const absoluteDirectory = resolve(root, normalizedDirectory);
-    const relativeDirectory = relative(root, absoluteDirectory);
+    const immediatelyBeforeUnlink = await fs.lstat(target);
 
     if (
-      relativeDirectory === ".." ||
-      relativeDirectory.startsWith(`..${sep}`)
+      immediatelyBeforeUnlink.isSymbolicLink() ||
+      !immediatelyBeforeUnlink.isFile() ||
+      immediatelyBeforeUnlink.dev !== before.dev ||
+      immediatelyBeforeUnlink.ino !== before.ino
     ) {
-      throw new Error(`Recibo contém diretório inseguro: ${directory}`);
+      throw new Error(
+        `Rollback interrompido: o destino foi substituído durante a operação: ${normalizedPath}`,
+      );
     }
 
-    try {
-      await assertDirectory(absoluteDirectory);
-      await rmdir(absoluteDirectory);
-    } catch (error) {
-      if (
-        isErrno(error, "ENOENT") ||
-        isErrno(error, "ENOTEMPTY") ||
-        isErrno(error, "EEXIST")
-      ) {
-        continue;
-      }
-
-      throw error;
-    }
+    await fs.unlink(target);
   }
+
+  await removeEmptyDirectories(root, receipt.createdDirectories, fs);
 }

@@ -1,16 +1,47 @@
-import { mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import {
+  lstat,
+  mkdir,
+  open,
+  readFile,
+  rmdir,
+  rm,
+  symlink,
+  unlink,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { rollbackFileWrite, writePlannedFile } from "./file-writer";
+import {
+  rollbackFileWrite,
+  writePlannedFile,
+  type FileWriterFileSystem,
+} from "./file-writer";
 
 const temporaryDirectories: string[] = [];
 
 async function createProject(): Promise<string> {
-  const root = await mkdtemp(join(tmpdir(), "vl-stack-writer-"));
+  const root = await import("node:fs/promises").then(({ mkdtemp }) =>
+    mkdtemp(join(tmpdir(), "vl-stack-writer-")),
+  );
+
   temporaryDirectories.push(root);
   return root;
+}
+
+function createFileSystem(
+  overrides: Partial<FileWriterFileSystem> = {},
+): FileWriterFileSystem {
+  return {
+    lstat,
+    mkdir,
+    open,
+    readFile,
+    rmdir,
+    unlink,
+    ...overrides,
+  };
 }
 
 afterEach(async () => {
@@ -124,8 +155,7 @@ describe("File Writer", () => {
 
   it("rejeita diretórios simbólicos no caminho de destino", async () => {
     const root = await createProject();
-    const outside = await mkdtemp(join(tmpdir(), "vl-stack-outside-"));
-    temporaryDirectories.push(outside);
+    const outside = await createProject();
 
     await symlink(outside, join(root, "linked"));
 
@@ -154,5 +184,230 @@ describe("File Writer", () => {
     await expect(readFile(join(root, "src/other.ts"), "utf8")).resolves.toBe(
       "keep",
     );
+  });
+
+  it("limpa diretórios criados quando um mkdir intermediário falha", async () => {
+    const root = await createProject();
+    let calls = 0;
+
+    const fs = createFileSystem({
+      mkdir: async (...args) => {
+        calls += 1;
+
+        if (calls === 2) {
+          throw new Error("Falha simulada no mkdir");
+        }
+
+        await mkdir(...args);
+      },
+    });
+
+    await expect(
+      writePlannedFile(
+        root,
+        {
+          type: "write-file",
+          path: "src/modules/example.ts",
+          content: "content",
+        },
+        fs,
+      ),
+    ).rejects.toThrow("Falha simulada no mkdir");
+
+    await expect(lstat(join(root, "src"))).rejects.toMatchObject({
+      code: "ENOENT",
+    });
+  });
+
+  it("remove o arquivo parcial quando writeFile falha", async () => {
+    const root = await createProject();
+    const failure = new Error("Falha simulada no writeFile");
+
+    const fs = createFileSystem({
+      open: async (...args) => {
+        const handle = await open(...args);
+
+        vi.spyOn(handle, "writeFile").mockRejectedValue(failure);
+
+        return handle;
+      },
+    });
+
+    await expect(
+      writePlannedFile(
+        root,
+        {
+          type: "write-file",
+          path: "src/generated.ts",
+          content: "content",
+        },
+        fs,
+      ),
+    ).rejects.toBe(failure);
+
+    await expect(lstat(join(root, "src/generated.ts"))).rejects.toMatchObject({
+      code: "ENOENT",
+    });
+
+    await expect(lstat(join(root, "src"))).rejects.toMatchObject({
+      code: "ENOENT",
+    });
+  });
+
+  it("remove o arquivo parcial quando sync falha", async () => {
+    const root = await createProject();
+    const failure = new Error("Falha simulada no sync");
+
+    const fs = createFileSystem({
+      open: async (...args) => {
+        const handle = await open(...args);
+
+        vi.spyOn(handle, "sync").mockRejectedValue(failure);
+
+        return handle;
+      },
+    });
+
+    await expect(
+      writePlannedFile(
+        root,
+        {
+          type: "write-file",
+          path: "generated.ts",
+          content: "content",
+        },
+        fs,
+      ),
+    ).rejects.toBe(failure);
+
+    await expect(lstat(join(root, "generated.ts"))).rejects.toMatchObject({
+      code: "ENOENT",
+    });
+  });
+
+  it("tenta limpar o arquivo mesmo quando close falha", async () => {
+    const root = await createProject();
+    const failure = new Error("Falha simulada no close");
+
+    const fs = createFileSystem({
+      open: async (...args) => {
+        const handle = await open(...args);
+        const originalClose = handle.close.bind(handle);
+
+        vi.spyOn(handle, "close").mockImplementation(async () => {
+          await originalClose();
+          throw failure;
+        });
+
+        return handle;
+      },
+    });
+
+    await expect(
+      writePlannedFile(
+        root,
+        {
+          type: "write-file",
+          path: "generated.ts",
+          content: "content",
+        },
+        fs,
+      ),
+    ).rejects.toMatchObject({
+      name: "AggregateError",
+    });
+
+    await expect(lstat(join(root, "generated.ts"))).rejects.toMatchObject({
+      code: "ENOENT",
+    });
+  });
+
+  it("preserva o erro original quando unlink também falha", async () => {
+    const root = await createProject();
+    const failure = new Error("Falha simulada no writeFile");
+    const cleanupFailure = new Error("Falha simulada no unlink");
+
+    const fs = createFileSystem({
+      open: async (...args) => {
+        const handle = await open(...args);
+
+        vi.spyOn(handle, "writeFile").mockRejectedValue(failure);
+
+        return handle;
+      },
+      unlink: async () => {
+        throw cleanupFailure;
+      },
+    });
+
+    let captured: unknown;
+
+    try {
+      await writePlannedFile(
+        root,
+        {
+          type: "write-file",
+          path: "generated.ts",
+          content: "content",
+        },
+        fs,
+      );
+    } catch (error) {
+      captured = error;
+    }
+
+    expect(captured).toBeInstanceOf(AggregateError);
+    expect((captured as AggregateError).errors).toContain(failure);
+    const errors = (captured as AggregateError).errors as Error[];
+
+    expect(
+      errors.some(
+        (error) =>
+          error.message.includes("Não foi possível remover") &&
+          error.cause === cleanupFailure,
+      ),
+    ).toBe(true);
+  });
+
+  it("continua a limpeza dos diretórios quando um rmdir falha", async () => {
+    const root = await createProject();
+    const failure = new Error("Falha simulada no writeFile");
+    const cleanupFailure = new Error("Falha simulada no rmdir");
+    let rmdirCalls = 0;
+
+    const fs = createFileSystem({
+      open: async (...args) => {
+        const handle = await open(...args);
+
+        vi.spyOn(handle, "writeFile").mockRejectedValue(failure);
+
+        return handle;
+      },
+      rmdir: async (...args) => {
+        rmdirCalls += 1;
+
+        if (rmdirCalls === 1) {
+          throw cleanupFailure;
+        }
+
+        return rmdir(...args);
+      },
+    });
+
+    await expect(
+      writePlannedFile(
+        root,
+        {
+          type: "write-file",
+          path: "src/modules/generated.ts",
+          content: "content",
+        },
+        fs,
+      ),
+    ).rejects.toMatchObject({
+      name: "AggregateError",
+    });
+
+    expect(rmdirCalls).toBe(2);
   });
 });

@@ -21,28 +21,60 @@ const JOURNAL_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const JOURNAL_STATUSES = new Set<JournalStatus>([
-  "pending",
-  "running",
-  "failed",
-  "rolling-back",
-  "completed",
-  "rolled-back",
-  "rollback-failed",
-  "recovery-required",
+  "pending", "running", "failed", "rolling-back",
+  "completed", "rolled-back", "rollback-failed", "recovery-required",
 ]);
 
 const OPERATION_STATUSES = new Set<JournalOperationStatus>([
-  "pending",
-  "running",
-  "succeeded",
-  "failed",
-  "rolled-back",
-  "rollback-failed",
-  "skipped",
+  "pending", "running", "succeeded", "failed",
+  "rolled-back", "rollback-failed", "skipped",
 ]);
+
+export class JournalPersistenceError extends Error {
+  readonly committed: boolean;
+  readonly causeValue: unknown;
+
+  constructor(message: string, committed: boolean, causeValue: unknown) {
+    super(message);
+    this.name = "JournalPersistenceError";
+    this.committed = committed;
+    this.causeValue = causeValue;
+  }
+}
+
+interface JournalFileHandle {
+  writeFile(data: string, encoding: "utf8"): Promise<void>;
+  sync(): Promise<void>;
+  close(): Promise<void>;
+}
+
+export interface JournalStoreFileSystem {
+  lstat(path: string): ReturnType<typeof lstat>;
+  mkdir(path: string): ReturnType<typeof mkdir>;
+  open(
+    path: string,
+    flags: string,
+    mode?: number,
+  ): Promise<JournalFileHandle>;
+  rename(oldPath: string, newPath: string): Promise<void>;
+  unlink(path: string): Promise<void>;
+}
+
+const nodeFileSystem: JournalStoreFileSystem = {
+  lstat,
+  mkdir,
+  open: async (path, flags, mode) => open(path, flags, mode),
+  rename,
+  unlink,
+};
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function combineErrors(message: string, errors: unknown[]): unknown {
+  if (errors.length === 1) return errors[0];
+  return new AggregateError(errors, message);
 }
 
 function validateReceipt(value: unknown, index: number): OperationReceipt {
@@ -178,27 +210,31 @@ function validateJournal(
   return value as unknown as ExecutionJournal;
 }
 
-async function ensureSafeDirectory(path: string): Promise<void> {
+async function ensureSafeDirectory(
+  path: string,
+  fs: JournalStoreFileSystem,
+): Promise<void> {
   try {
-    await mkdir(path);
+    await fs.mkdir(path);
   } catch (error) {
-    const code = (error as NodeJS.ErrnoException).code;
-
-    if (code !== "EEXIST") {
+    if ((error as NodeJS.ErrnoException).code !== "EEXIST") {
       throw error;
     }
   }
 
-  const stats = await lstat(path);
+  const stats = await fs.lstat(path);
 
   if (stats.isSymbolicLink() || !stats.isDirectory()) {
     throw new Error(`Diretório de persistência inseguro ou inválido: ${path}`);
   }
 }
 
-async function getJournalDirectory(projectRoot: string): Promise<string> {
+async function getJournalDirectory(
+  projectRoot: string,
+  fs: JournalStoreFileSystem = nodeFileSystem,
+): Promise<string> {
   const root = resolve(projectRoot);
-  const rootStats = await lstat(root);
+  const rootStats = await fs.lstat(root);
 
   if (rootStats.isSymbolicLink() || !rootStats.isDirectory()) {
     throw new Error("A raiz do projeto não é um diretório válido.");
@@ -207,8 +243,8 @@ async function getJournalDirectory(projectRoot: string): Promise<string> {
   const metadataDirectory = join(root, ".vl-stack");
   const executionsDirectory = join(metadataDirectory, "executions");
 
-  await ensureSafeDirectory(metadataDirectory);
-  await ensureSafeDirectory(executionsDirectory);
+  await ensureSafeDirectory(metadataDirectory, fs);
+  await ensureSafeDirectory(executionsDirectory, fs);
 
   return executionsDirectory;
 }
@@ -219,18 +255,34 @@ function validateId(id: string): void {
   }
 }
 
+async function closeHandle(
+  handle: JournalFileHandle,
+  errors: unknown[],
+): Promise<void> {
+  try {
+    await handle.close();
+  } catch (error) {
+    errors.push(error);
+  }
+}
+
 export async function saveExecutionJournal(
   journal: ExecutionJournal,
+  fs: JournalStoreFileSystem = nodeFileSystem,
 ): Promise<void> {
   validateJournal(journal);
 
-  const directory = await getJournalDirectory(journal.projectRoot);
+  const directory = await getJournalDirectory(journal.projectRoot, fs);
   const targetPath = join(directory, `${journal.id}.json`);
   const temporaryPath = join(directory, `${journal.id}.${randomUUID()}.tmp`);
 
+  const errors: unknown[] = [];
+  let committed = false;
+  let temporaryCreated = false;
+
   try {
     try {
-      const existing = await lstat(targetPath);
+      const existing = await fs.lstat(targetPath);
 
       if (existing.isSymbolicLink() || !existing.isFile()) {
         throw new Error("O destino do diário não é um arquivo regular.");
@@ -241,22 +293,72 @@ export async function saveExecutionJournal(
       }
     }
 
-    const file = await open(temporaryPath, "wx", 0o600);
+    const file = await fs.open(temporaryPath, "wx", 0o600);
+    temporaryCreated = true;
+
+    const writeErrors: unknown[] = [];
 
     try {
       await file.writeFile(`${JSON.stringify(journal, null, 2)}\n`, "utf8");
       await file.sync();
-    } finally {
-      await file.close();
+    } catch (error) {
+      writeErrors.push(error);
     }
 
-    await rename(temporaryPath, targetPath);
-  } finally {
-    await unlink(temporaryPath).catch((error: NodeJS.ErrnoException) => {
-      if (error.code !== "ENOENT") {
-        throw error;
+    await closeHandle(file, writeErrors);
+
+    if (writeErrors.length > 0) {
+      throw combineErrors(
+        "Falha ao gravar ou fechar o diário temporário.",
+        writeErrors,
+      );
+    }
+
+    await fs.rename(temporaryPath, targetPath);
+    committed = true;
+
+    const directoryHandle = await fs.open(directory, "r");
+    const directoryErrors: unknown[] = [];
+
+    try {
+      await directoryHandle.sync();
+    } catch (error) {
+      directoryErrors.push(error);
+    }
+
+    await closeHandle(directoryHandle, directoryErrors);
+
+    if (directoryErrors.length > 0) {
+      throw combineErrors(
+        "O diário foi publicado, mas não foi possível confirmar a durabilidade do diretório.",
+        directoryErrors,
+      );
+    }
+  } catch (error) {
+    errors.push(error);
+  }
+
+  if (temporaryCreated && !committed) {
+    try {
+      await fs.unlink(temporaryPath);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
+        errors.push(error);
       }
-    });
+    }
+  }
+
+  if (errors.length > 0) {
+    const cause = combineErrors(
+      "Falha durante a persistência do Execution Journal.",
+      errors,
+    );
+
+    const message = committed
+      ? "O Execution Journal foi publicado, mas ocorreu uma falha ao confirmar sua durabilidade."
+      : "Não foi possível persistir o Execution Journal.";
+
+    throw new JournalPersistenceError(message, committed, cause);
   }
 }
 
