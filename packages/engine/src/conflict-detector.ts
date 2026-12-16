@@ -1,33 +1,21 @@
-import type {
-  ExecutionPlan,
-  PlanConflict,
-  ProjectSnapshot,
-} from "./types";
+import type { ExecutionPlan, PlanConflict, ProjectSnapshot } from "./types";
 
 function normalizeRelativePath(filePath: string): string | undefined {
   if (!filePath.trim()) return undefined;
 
   const normalized = filePath.replace(/\\/g, "/");
 
-  if (
-    normalized.startsWith("/") ||
-    /^[a-zA-Z]:/.test(normalized)
-  ) {
+  if (normalized.startsWith("/") || /^[a-zA-Z]:/.test(normalized)) {
     return undefined;
   }
 
   const segments = normalized.split("/").filter(Boolean);
 
-  if (
-    segments.length === 0 ||
-    segments.some((segment) => segment === "..")
-  ) {
+  if (segments.length === 0 || segments.some((segment) => segment === "..")) {
     return undefined;
   }
 
-  return segments
-    .filter((segment) => segment !== ".")
-    .join("/");
+  return segments.filter((segment) => segment !== ".").join("/");
 }
 
 function detectFileConflicts(

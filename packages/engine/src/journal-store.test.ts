@@ -52,10 +52,7 @@ function createPlan(root: string): ExecutionPlan {
 }
 
 async function createCompletedJournal(root: string, date: string) {
-  let journal = createExecutionJournal(
-    createPlan(root),
-    new Date(date),
-  );
+  let journal = createExecutionJournal(createPlan(root), new Date(date));
 
   journal = transitionExecutionJournal(journal, { type: "start" });
   journal = transitionExecutionJournal(journal, {
@@ -75,9 +72,9 @@ async function createCompletedJournal(root: string, date: string) {
 
 afterEach(async () => {
   await Promise.all(
-    temporaryDirectories.splice(0).map((directory) =>
-      rm(directory, { recursive: true, force: true }),
-    ),
+    temporaryDirectories
+      .splice(0)
+      .map((directory) => rm(directory, { recursive: true, force: true })),
   );
 });
 
@@ -210,12 +207,7 @@ describe("Execution Journal Store", () => {
 
     const originalFromDisk = JSON.parse(
       await readFile(
-        join(
-          root,
-          ".vl-stack",
-          "executions",
-          `${original.id}.json`,
-        ),
+        join(root, ".vl-stack", "executions", `${original.id}.json`),
         "utf8",
       ),
     );

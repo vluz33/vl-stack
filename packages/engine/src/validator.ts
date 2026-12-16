@@ -4,63 +4,41 @@ import {
   ProjectMetadataSchema,
 } from "@vl-stack/contracts";
 
-import type {
-  PlanValidationIssue,
-  PlanValidationResult,
-} from "./types";
+import type { PlanValidationIssue, PlanValidationResult } from "./types";
 
 type UnknownRecord = Record<string, unknown>;
 
-const PACKAGE_MANAGERS = new Set([
-  "pnpm",
-  "npm",
-  "yarn",
-  "bun",
-]);
+const PACKAGE_MANAGERS = new Set(["pnpm", "npm", "yarn", "bun"]);
 
 const PACKAGE_NAME_PATTERN =
   /^(?:@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*$/;
 
 function isRecord(value: unknown): value is UnknownRecord {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    !Array.isArray(value)
-  );
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function componentKey(kind: string, id: string): string {
   return `${kind}:${id}`;
 }
 
-function normalizeRelativePath(
-  filePath: string,
-): string | undefined {
+function normalizeRelativePath(filePath: string): string | undefined {
   if (!filePath.trim()) {
     return undefined;
   }
 
   const normalized = filePath.replace(/\\/g, "/");
 
-  if (
-    normalized.startsWith("/") ||
-    /^[a-zA-Z]:/.test(normalized)
-  ) {
+  if (normalized.startsWith("/") || /^[a-zA-Z]:/.test(normalized)) {
     return undefined;
   }
 
   const segments = normalized.split("/").filter(Boolean);
 
-  if (
-    segments.length === 0 ||
-    segments.some((segment) => segment === "..")
-  ) {
+  if (segments.length === 0 || segments.some((segment) => segment === "..")) {
     return undefined;
   }
 
-  const result = segments
-    .filter((segment) => segment !== ".")
-    .join("/");
+  const result = segments.filter((segment) => segment !== ".").join("/");
 
   return result || undefined;
 }
@@ -106,10 +84,7 @@ function validateProject(
     }
   }
 
-  if (
-    typeof project.root !== "string" ||
-    !project.root.trim()
-  ) {
+  if (typeof project.root !== "string" || !project.root.trim()) {
     addIssue(issues, {
       code: "INVALID_PROJECT",
       severity: "error",
@@ -170,9 +145,7 @@ function validateComponents(
   >();
 
   for (let index = 0; index < selected.length; index += 1) {
-    const reference = ComponentReferenceSchema.safeParse(
-      selected[index],
-    );
+    const reference = ComponentReferenceSchema.safeParse(selected[index]);
 
     if (!reference.success) {
       addIssue(issues, {
@@ -185,10 +158,7 @@ function validateComponents(
       continue;
     }
 
-    const key = componentKey(
-      reference.data.kind,
-      reference.data.id,
-    );
+    const key = componentKey(reference.data.kind, reference.data.id);
 
     if (selectedKeys.has(key)) {
       addIssue(issues, {
@@ -203,9 +173,7 @@ function validateComponents(
   }
 
   for (let index = 0; index < resolved.length; index += 1) {
-    const component = ComponentManifestSchema.safeParse(
-      resolved[index],
-    );
+    const component = ComponentManifestSchema.safeParse(resolved[index]);
 
     if (!component.success) {
       addIssue(issues, {
@@ -218,10 +186,7 @@ function validateComponents(
       continue;
     }
 
-    const key = componentKey(
-      component.data.kind,
-      component.data.id,
-    );
+    const key = componentKey(component.data.kind, component.data.id);
 
     if (resolvedKeys.has(key)) {
       addIssue(issues, {
@@ -254,10 +219,7 @@ function validateComponents(
 
   for (const [key, component] of validComponents) {
     for (const dependency of component.dependencies) {
-      const dependencyKey = componentKey(
-        dependency.kind,
-        dependency.id,
-      );
+      const dependencyKey = componentKey(dependency.kind, dependency.id);
 
       if (!resolvedKeys.has(dependencyKey)) {
         addIssue(issues, {
@@ -293,9 +255,7 @@ function validateComponents(
     }
 
     for (const dependency of component.dependencies) {
-      pending.push(
-        componentKey(dependency.kind, dependency.id),
-      );
+      pending.push(componentKey(dependency.kind, dependency.id));
     }
   }
 
@@ -342,10 +302,7 @@ function validateDependencyGroup(
       });
     }
 
-    if (
-      typeof version !== "string" ||
-      !version.trim()
-    ) {
+    if (typeof version !== "string" || !version.trim()) {
       addIssue(issues, {
         code: "INVALID_PACKAGE_VERSION",
         severity: "error",
@@ -409,8 +366,7 @@ function validateOperations(
           code: "INVALID_OPERATION",
           severity: "error",
           path: `operations.${index}`,
-          message:
-            "A operação write-file exige path e content como strings.",
+          message: "A operação write-file exige path e content como strings.",
         });
 
         continue;
@@ -423,8 +379,7 @@ function validateOperations(
           code: "UNSAFE_FILE_PATH",
           severity: "error",
           path: `operations.${index}.path`,
-          message:
-            `Caminho inválido ou inseguro: "${operation.path}".`,
+          message: `Caminho inválido ou inseguro: "${operation.path}".`,
         });
 
         continue;
@@ -549,9 +504,7 @@ function validateOperations(
 
     addIssue(issues, {
       code: "DEPENDENCY_GROUP_COLLISION",
-      severity: productionVersion === developmentVersion
-        ? "warning"
-        : "error",
+      severity: productionVersion === developmentVersion ? "warning" : "error",
       path: "operations",
       message:
         `A dependência "${name}" aparece em dependencies ` +
@@ -577,17 +530,14 @@ function validateOperations(
           code: "EMPTY_INSTALL_OPERATION",
           severity: "warning",
           path: `operations.${index}`,
-          message:
-            "A operação de instalação não contém dependências.",
+          message: "A operação de instalação não contém dependências.",
         });
       }
     }
   }
 }
 
-export function validateExecutionPlan(
-  input: unknown,
-): PlanValidationResult {
+export function validateExecutionPlan(input: unknown): PlanValidationResult {
   const errors: PlanValidationIssue[] = [];
   const warnings: PlanValidationIssue[] = [];
 
@@ -627,11 +577,7 @@ export function validateExecutionPlan(
     errors,
   );
 
-  validateOperations(
-    input.operations,
-    projectPackageManager,
-    errors,
-  );
+  validateOperations(input.operations, projectPackageManager, errors);
 
   for (const issue of errors) {
     if (issue.severity === "warning") {
@@ -639,9 +585,7 @@ export function validateExecutionPlan(
     }
   }
 
-  const actualErrors = errors.filter(
-    (issue) => issue.severity === "error",
-  );
+  const actualErrors = errors.filter((issue) => issue.severity === "error");
 
   return {
     valid: actualErrors.length === 0,

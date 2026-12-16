@@ -9,21 +9,9 @@ export default defineConfig({
 
   packageManager: "pnpm",
 
-  applications: [
-    "web",
-    "mobile",
-    "manager",
-    "backend",
-  ],
+  applications: ["web", "mobile", "manager", "backend"],
 
-  packages: [
-    "core",
-    "contracts",
-    "db",
-    "auth",
-    "ui-web",
-    "ui-mobile",
-  ],
+  packages: ["core", "contracts", "db", "auth", "ui-web", "ui-mobile"],
 
   technologies: {
     database: "postgresql",

@@ -6,11 +6,7 @@ import type { ProjectConfig } from "@vl-stack/contracts";
 import { validateConfig } from "./validate-config";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    !Array.isArray(value)
-  );
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 export async function loadConfig(
@@ -24,9 +20,7 @@ export async function loadConfig(
   const imported = await jiti.import(absolutePath);
 
   const rawConfig =
-    isRecord(imported) && "default" in imported
-      ? imported.default
-      : imported;
+    isRecord(imported) && "default" in imported ? imported.default : imported;
 
   return validateConfig(rawConfig);
 }

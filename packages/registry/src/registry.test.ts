@@ -45,15 +45,9 @@ describe("Registry", () => {
   }
 
   it("deve descobrir e listar componentes", async () => {
-    await createComponent(
-      "applications/web",
-      manifest("application", "web"),
-    );
+    await createComponent("applications/web", manifest("application", "web"));
 
-    await createComponent(
-      "packages/core",
-      manifest("package", "core"),
-    );
+    await createComponent("packages/core", manifest("package", "core"));
 
     const registry = await loadRegistry(root);
 
@@ -63,23 +57,16 @@ describe("Registry", () => {
   });
 
   it("deve resolver dependências na ordem correta", async () => {
-    await createComponent(
-      "packages/core",
-      manifest("package", "core"),
-    );
+    await createComponent("packages/core", manifest("package", "core"));
 
     await createComponent(
       "recipes/drizzle",
-      manifest("recipe", "drizzle", [
-        { kind: "package", id: "core" },
-      ]),
+      manifest("recipe", "drizzle", [{ kind: "package", id: "core" }]),
     );
 
     await createComponent(
       "presets/fullstack",
-      manifest("preset", "fullstack", [
-        { kind: "recipe", id: "drizzle" },
-      ]),
+      manifest("preset", "fullstack", [{ kind: "recipe", id: "drizzle" }]),
     );
 
     const registry = await loadRegistry(root);
@@ -99,9 +86,7 @@ describe("Registry", () => {
   it("deve rejeitar dependências inexistentes", async () => {
     await createComponent(
       "presets/fullstack",
-      manifest("preset", "fullstack", [
-        { kind: "package", id: "missing" },
-      ]),
+      manifest("preset", "fullstack", [{ kind: "package", id: "missing" }]),
     );
 
     await expect(loadRegistry(root)).rejects.toThrow(
@@ -112,16 +97,12 @@ describe("Registry", () => {
   it("deve detectar ciclos de dependências", async () => {
     await createComponent(
       "packages/a",
-      manifest("package", "a", [
-        { kind: "package", id: "b" },
-      ]),
+      manifest("package", "a", [{ kind: "package", id: "b" }]),
     );
 
     await createComponent(
       "packages/b",
-      manifest("package", "b", [
-        { kind: "package", id: "a" },
-      ]),
+      manifest("package", "b", [{ kind: "package", id: "a" }]),
     );
 
     await expect(loadRegistry(root)).rejects.toThrow(
@@ -136,8 +117,6 @@ describe("Registry", () => {
       name: "Core",
     });
 
-    await expect(loadRegistry(root)).rejects.toThrow(
-      "Manifesto inválido",
-    );
+    await expect(loadRegistry(root)).rejects.toThrow("Manifesto inválido");
   });
 });

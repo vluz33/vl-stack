@@ -32,7 +32,9 @@ async function readManifest(filePath: string): Promise<ComponentManifest> {
   try {
     content = await readFile(filePath, "utf8");
   } catch (error) {
-    throw new Error(`Não foi possível ler ${filePath}: ${String(error)}`);
+    throw new Error(`Não foi possível ler ${filePath}: ${String(error)}`, {
+      cause: error,
+    });
   }
 
   let raw: unknown;

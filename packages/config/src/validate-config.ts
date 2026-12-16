@@ -1,7 +1,4 @@
-import {
-  ProjectConfigSchema,
-  type ProjectConfig,
-} from "@vl-stack/contracts";
+import { ProjectConfigSchema, type ProjectConfig } from "@vl-stack/contracts";
 
 export function validateConfig(input: unknown): ProjectConfig {
   const result = ProjectConfigSchema.safeParse(input);
@@ -14,9 +11,7 @@ export function validateConfig(input: unknown): ProjectConfig {
       })
       .join("\n");
 
-    throw new Error(
-      `Configuração do VL Stack inválida:\n${details}`,
-    );
+    throw new Error(`Configuração do VL Stack inválida:\n${details}`);
   }
 
   return result.data;

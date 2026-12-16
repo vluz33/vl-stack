@@ -115,9 +115,11 @@ describe("Engine Planner", () => {
     expect(plan.project.name).toBe("meu-projeto");
     expect(plan.selectedComponents).toHaveLength(3);
 
-    expect(
-      plan.resolvedComponents.map((component) => component.id),
-    ).toEqual(["web", "core", "drizzle"]);
+    expect(plan.resolvedComponents.map((component) => component.id)).toEqual([
+      "web",
+      "core",
+      "drizzle",
+    ]);
   });
 
   it("deve consolidar dependências dos componentes", async () => {
@@ -211,10 +213,7 @@ describe("Engine Planner", () => {
   });
 
   it("deve produzir um plano sem operação de instalação quando não há dependências", async () => {
-    await createComponent(
-      "packages/core",
-      manifest("package", "core"),
-    );
+    await createComponent("packages/core", manifest("package", "core"));
 
     const registry = await loadRegistry(root);
 

@@ -21,9 +21,7 @@ function createManifest(
   };
 }
 
-function createPlan(
-  overrides: Record<string, unknown> = {},
-): ExecutionPlan {
+function createPlan(overrides: Record<string, unknown> = {}): ExecutionPlan {
   return {
     planVersion: 1,
     project: {
@@ -32,12 +30,8 @@ function createPlan(
       root: "/tmp/meu-projeto",
       packageManager: "pnpm",
     },
-    selectedComponents: [
-      { kind: "package", id: "core" },
-    ],
-    resolvedComponents: [
-      createManifest(),
-    ],
+    selectedComponents: [{ kind: "package", id: "core" }],
+    resolvedComponents: [createManifest()],
     operations: [],
     ...overrides,
   } as ExecutionPlan;
@@ -72,9 +66,7 @@ describe("Engine Plan Validator", () => {
   });
 
   it("rejects an unsupported plan version", () => {
-    const result = validateExecutionPlan(
-      createPlan({ planVersion: 2 }),
-    );
+    const result = validateExecutionPlan(createPlan({ planVersion: 2 }));
 
     expect(result.valid).toBe(false);
     expect(result.errors[0].code).toBe("INVALID_PLAN_VERSION");
@@ -112,9 +104,7 @@ describe("Engine Plan Validator", () => {
 
     expect(result.valid).toBe(false);
     expect(
-      result.errors.some(
-        (issue) => issue.code === "INVALID_PACKAGE_MANAGER",
-      ),
+      result.errors.some((issue) => issue.code === "INVALID_PACKAGE_MANAGER"),
     ).toBe(true);
   });
 
@@ -154,10 +144,7 @@ describe("Engine Plan Validator", () => {
   it("rejects duplicate resolved components", () => {
     const result = validateExecutionPlan(
       createPlan({
-        resolvedComponents: [
-          createManifest(),
-          createManifest(),
-        ],
+        resolvedComponents: [createManifest(), createManifest()],
       }),
     );
 
@@ -179,9 +166,7 @@ describe("Engine Plan Validator", () => {
           ]),
           createManifest(),
         ],
-        selectedComponents: [
-          { kind: "recipe", id: "drizzle" },
-        ],
+        selectedComponents: [{ kind: "recipe", id: "drizzle" }],
       }),
     );
 
@@ -214,9 +199,7 @@ describe("Engine Plan Validator", () => {
   it("accepts a valid dependency chain", () => {
     const result = validateExecutionPlan(
       createPlan({
-        selectedComponents: [
-          { kind: "recipe", id: "drizzle" },
-        ],
+        selectedComponents: [{ kind: "recipe", id: "drizzle" }],
         resolvedComponents: [
           createManifest("recipe", "drizzle", [
             { kind: "package", id: "core" },
@@ -245,9 +228,7 @@ describe("Engine Plan Validator", () => {
 
     expect(result.valid).toBe(false);
     expect(
-      result.errors.some(
-        (issue) => issue.code === "UNSAFE_FILE_PATH",
-      ),
+      result.errors.some((issue) => issue.code === "UNSAFE_FILE_PATH"),
     ).toBe(true);
   });
 
@@ -271,9 +252,7 @@ describe("Engine Plan Validator", () => {
 
     expect(result.valid).toBe(false);
     expect(
-      result.errors.some(
-        (issue) => issue.code === "DUPLICATE_FILE_OPERATION",
-      ),
+      result.errors.some((issue) => issue.code === "DUPLICATE_FILE_OPERATION"),
     ).toBe(true);
   });
 
@@ -290,9 +269,7 @@ describe("Engine Plan Validator", () => {
 
     expect(result.valid).toBe(false);
     expect(
-      result.errors.some(
-        (issue) => issue.code === "INVALID_PACKAGE_NAME",
-      ),
+      result.errors.some((issue) => issue.code === "INVALID_PACKAGE_NAME"),
     ).toBe(true);
   });
 
@@ -309,9 +286,7 @@ describe("Engine Plan Validator", () => {
 
     expect(result.valid).toBe(false);
     expect(
-      result.errors.some(
-        (issue) => issue.code === "INVALID_PACKAGE_VERSION",
-      ),
+      result.errors.some((issue) => issue.code === "INVALID_PACKAGE_VERSION"),
     ).toBe(true);
   });
 
@@ -329,9 +304,7 @@ describe("Engine Plan Validator", () => {
 
     expect(result.valid).toBe(false);
     expect(
-      result.errors.some(
-        (issue) => issue.code === "INVALID_PACKAGE_MANAGER",
-      ),
+      result.errors.some((issue) => issue.code === "INVALID_PACKAGE_MANAGER"),
     ).toBe(true);
   });
 
@@ -396,34 +369,26 @@ describe("Engine Plan Validator", () => {
   it("warns about an empty install operation", () => {
     const result = validateExecutionPlan(
       createPlan({
-        operations: [
-          createInstallOperation(),
-        ],
+        operations: [createInstallOperation()],
       }),
     );
 
     expect(result.valid).toBe(true);
     expect(
-      result.warnings.some(
-        (issue) => issue.code === "EMPTY_INSTALL_OPERATION",
-      ),
+      result.warnings.some((issue) => issue.code === "EMPTY_INSTALL_OPERATION"),
     ).toBe(true);
   });
 
   it("rejects unknown operation types", () => {
     const result = validateExecutionPlan(
       createPlan({
-        operations: [
-          { type: "delete-project" },
-        ],
+        operations: [{ type: "delete-project" }],
       }),
     );
 
     expect(result.valid).toBe(false);
     expect(
-      result.errors.some(
-        (issue) => issue.code === "INVALID_OPERATION",
-      ),
+      result.errors.some((issue) => issue.code === "INVALID_OPERATION"),
     ).toBe(true);
   });
 });

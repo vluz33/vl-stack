@@ -1,11 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  mkdtemp,
-  mkdir,
-  readFile,
-  rm,
-  writeFile,
-} from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -40,9 +34,9 @@ function createPlan(
 
 afterEach(async () => {
   await Promise.all(
-    temporaryDirectories.splice(0).map((directory) =>
-      rm(directory, { recursive: true, force: true }),
-    ),
+    temporaryDirectories
+      .splice(0)
+      .map((directory) => rm(directory, { recursive: true, force: true })),
   );
 });
 
@@ -152,8 +146,7 @@ describe("preflightExecutionPlan", () => {
     expect(result.ready).toBe(false);
     expect(
       result.conflicts.some(
-        (conflict) =>
-          conflict.code === "DEPENDENCY_VERSION_MISMATCH",
+        (conflict) => conflict.code === "DEPENDENCY_VERSION_MISMATCH",
       ),
     ).toBe(true);
   });

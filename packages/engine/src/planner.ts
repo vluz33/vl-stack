@@ -3,11 +3,7 @@ import type {
   ComponentManifest,
   ComponentReference,
 } from "@vl-stack/contracts";
-import type {
-  DependencyConflict,
-  EngineInput,
-  ExecutionPlan,
-} from "./types";
+import type { DependencyConflict, EngineInput, ExecutionPlan } from "./types";
 
 function getSelectedComponents(
   config: EngineInput["config"],
@@ -76,10 +72,7 @@ function mergeDependencies(
     for (const [packageName, version] of Object.entries(declared)) {
       const existingVersion = dependencies[packageName];
 
-      if (
-        existingVersion !== undefined &&
-        existingVersion !== version
-      ) {
+      if (existingVersion !== undefined && existingVersion !== version) {
         conflicts.push({
           packageName,
           existingVersion,
@@ -106,17 +99,13 @@ function mergeDependencies(
       )
       .join("\n");
 
-    throw new Error(
-      `Conflito de versões em ${outputType}:\n${details}`,
-    );
+    throw new Error(`Conflito de versões em ${outputType}:\n${details}`);
   }
 
   return dependencies;
 }
 
-export function createExecutionPlan(
-  input: EngineInput,
-): ExecutionPlan {
+export function createExecutionPlan(input: EngineInput): ExecutionPlan {
   const selectedComponents = getSelectedComponents(input.config);
   const resolvedComponents = resolveComponents(
     input.registry,

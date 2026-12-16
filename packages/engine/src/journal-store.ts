@@ -43,7 +43,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function validateJournal(value: unknown, expectedId?: string): ExecutionJournal {
+function validateJournal(
+  value: unknown,
+  expectedId?: string,
+): ExecutionJournal {
   if (!isRecord(value)) {
     throw new Error("Diário inválido: conteúdo não é um objeto.");
   }
@@ -60,10 +63,7 @@ function validateJournal(value: unknown, expectedId?: string): ExecutionJournal 
     throw new Error("ID do Execution Journal inválido ou incompatível.");
   }
 
-  if (
-    typeof value.projectRoot !== "string" ||
-    value.projectRoot.length === 0
-  ) {
+  if (typeof value.projectRoot !== "string" || value.projectRoot.length === 0) {
     throw new Error("Raiz do projeto inválida no Execution Journal.");
   }
 
@@ -123,9 +123,7 @@ async function ensureSafeDirectory(path: string): Promise<void> {
   const stats = await lstat(path);
 
   if (stats.isSymbolicLink() || !stats.isDirectory()) {
-    throw new Error(
-      `Diretório de persistência inseguro ou inválido: ${path}`,
-    );
+    throw new Error(`Diretório de persistência inseguro ou inválido: ${path}`);
   }
 }
 
@@ -160,10 +158,7 @@ export async function saveExecutionJournal(
 
   const directory = await getJournalDirectory(journal.projectRoot);
   const targetPath = join(directory, `${journal.id}.json`);
-  const temporaryPath = join(
-    directory,
-    `${journal.id}.${randomUUID()}.tmp`,
-  );
+  const temporaryPath = join(directory, `${journal.id}.${randomUUID()}.tmp`);
 
   try {
     try {
@@ -181,10 +176,7 @@ export async function saveExecutionJournal(
     const file = await open(temporaryPath, "wx", 0o600);
 
     try {
-      await file.writeFile(
-        `${JSON.stringify(journal, null, 2)}\n`,
-        "utf8",
-      );
+      await file.writeFile(`${JSON.stringify(journal, null, 2)}\n`, "utf8");
       await file.sync();
     } finally {
       await file.close();

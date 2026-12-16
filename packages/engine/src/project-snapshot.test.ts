@@ -1,11 +1,4 @@
-import {
-  mkdtemp,
-  mkdir,
-  readFile,
-  rm,
-  symlink,
-  writeFile,
-} from "node:fs/promises";
+import { mkdtemp, mkdir, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
@@ -17,18 +10,14 @@ import type { ExecutionPlan } from "./types";
 const temporaryDirectories: string[] = [];
 
 async function createProject(): Promise<string> {
-  const root = await mkdtemp(
-    path.join(os.tmpdir(), "vl-stack-snapshot-"),
-  );
+  const root = await mkdtemp(path.join(os.tmpdir(), "vl-stack-snapshot-"));
 
   temporaryDirectories.push(root);
 
   return root;
 }
 
-function createPlan(
-  operations: ExecutionPlan["operations"],
-): ExecutionPlan {
+function createPlan(operations: ExecutionPlan["operations"]): ExecutionPlan {
   return {
     planVersion: 1,
     project: {
@@ -70,10 +59,7 @@ describe("readProjectSnapshot", () => {
       }),
     );
 
-    const snapshot = await readProjectSnapshot(
-      root,
-      createPlan([]),
-    );
+    const snapshot = await readProjectSnapshot(root, createPlan([]));
 
     expect(snapshot.dependencies).toEqual({
       react: "^19.0.0",
@@ -136,10 +122,7 @@ describe("readProjectSnapshot", () => {
   it("supports a new project without package.json", async () => {
     const root = await createProject();
 
-    const snapshot = await readProjectSnapshot(
-      root,
-      createPlan([]),
-    );
+    const snapshot = await readProjectSnapshot(root, createPlan([]));
 
     expect(snapshot.dependencies).toEqual({});
     expect(snapshot.devDependencies).toEqual({});
@@ -149,14 +132,11 @@ describe("readProjectSnapshot", () => {
   it("rejects invalid package.json", async () => {
     const root = await createProject();
 
-    await writeFile(
-      path.join(root, "package.json"),
-      "{ invalid json",
-    );
+    await writeFile(path.join(root, "package.json"), "{ invalid json");
 
-    await expect(
-      readProjectSnapshot(root, createPlan([])),
-    ).rejects.toThrow("JSON inválido");
+    await expect(readProjectSnapshot(root, createPlan([]))).rejects.toThrow(
+      "JSON inválido",
+    );
   });
 
   it("rejects directory traversal", async () => {
@@ -180,10 +160,7 @@ describe("readProjectSnapshot", () => {
     const root = await createProject();
     const outside = await createProject();
 
-    await writeFile(
-      path.join(outside, "secret.txt"),
-      "conteúdo externo",
-    );
+    await writeFile(path.join(outside, "secret.txt"), "conteúdo externo");
 
     await symlink(
       path.join(outside, "secret.txt"),
@@ -222,8 +199,8 @@ describe("readProjectSnapshot", () => {
       path.join(root, "package.json"),
     );
 
-    await expect(
-      readProjectSnapshot(root, createPlan([])),
-    ).rejects.toThrow("Link simbólico não permitido");
+    await expect(readProjectSnapshot(root, createPlan([]))).rejects.toThrow(
+      "Link simbólico não permitido",
+    );
   });
 });

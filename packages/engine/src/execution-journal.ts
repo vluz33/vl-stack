@@ -91,11 +91,7 @@ function getOperation(
   return operation;
 }
 
-function assertStatus(
-  actual: string,
-  expected: string,
-  action: string,
-): void {
+function assertStatus(actual: string, expected: string, action: string): void {
   if (actual !== expected) {
     throw new Error(
       `Transição inválida para ${action}: estado atual "${actual}", esperado "${expected}".`,
@@ -186,10 +182,7 @@ export function transitionExecutionJournal(
       assertStatus(next.status, "rolling-back", event.type);
       const operation = getOperation(next, event.index);
 
-      if (
-        operation.status !== "succeeded" &&
-        operation.status !== "failed"
-      ) {
+      if (operation.status !== "succeeded" && operation.status !== "failed") {
         throw new Error(
           `Não é possível reverter uma operação no estado "${operation.status}".`,
         );
@@ -204,10 +197,7 @@ export function transitionExecutionJournal(
       assertStatus(next.status, "rolling-back", event.type);
       const operation = getOperation(next, event.index);
 
-      if (
-        operation.status !== "succeeded" &&
-        operation.status !== "failed"
-      ) {
+      if (operation.status !== "succeeded" && operation.status !== "failed") {
         throw new Error(
           `Não é possível registrar falha de rollback para uma operação no estado "${operation.status}".`,
         );
@@ -224,8 +214,7 @@ export function transitionExecutionJournal(
 
       const unfinished = next.operations.filter(
         (operation) =>
-          operation.status !== "succeeded" &&
-          operation.status !== "skipped",
+          operation.status !== "succeeded" && operation.status !== "skipped",
       );
 
       if (unfinished.length > 0) {

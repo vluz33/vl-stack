@@ -15,6 +15,8 @@ export {
   listExecutionJournals,
 } from "./journal-store";
 
+export { writePlannedFile, rollbackFileWrite } from "./file-writer";
+
 export type {
   DependencyConflict,
   EngineInput,
@@ -29,10 +31,7 @@ export type {
   WriteFileOperation,
 } from "./types";
 
-export type {
-  ExecutionPreflightResult,
-  PreflightError,
-} from "./preflight";
+export type { ExecutionPreflightResult, PreflightError } from "./preflight";
 
 export type {
   ExecutionJournal,
@@ -41,3 +40,5 @@ export type {
   JournalOperationStatus,
   JournalStatus,
 } from "./execution-journal";
+
+export type { FileWriteReceipt, FileWriteResult } from "./file-writer";

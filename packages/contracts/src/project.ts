@@ -3,10 +3,7 @@ import { z } from "zod";
 const IdentifierSchema = z
   .string()
   .min(1, "O identificador não pode estar vazio")
-  .regex(
-    /^[a-z0-9][a-z0-9-]*$/,
-    "Use letras minúsculas, números e hífens",
-  );
+  .regex(/^[a-z0-9][a-z0-9-]*$/, "Use letras minúsculas, números e hífens");
 
 export const ProjectMetadataSchema = z.object({
   name: z.string().min(1),
@@ -22,9 +19,7 @@ export const ProjectMetadataSchema = z.object({
 export const ProjectConfigSchema = z.object({
   schemaVersion: z.literal(1).default(1),
   project: ProjectMetadataSchema,
-  packageManager: z
-    .enum(["pnpm", "npm", "yarn", "bun"])
-    .default("pnpm"),
+  packageManager: z.enum(["pnpm", "npm", "yarn", "bun"]).default("pnpm"),
   applications: z
     .array(IdentifierSchema)
     .default([])

@@ -1,14 +1,7 @@
-import {
-  lstat,
-  readFile,
-  realpath,
-} from "node:fs/promises";
+import { lstat, readFile, realpath } from "node:fs/promises";
 import path from "node:path";
 
-import type {
-  ExecutionPlan,
-  ProjectSnapshot,
-} from "./types";
+import type { ExecutionPlan, ProjectSnapshot } from "./types";
 
 function normalizeRelativePath(filePath: string): string {
   if (!filePath.trim()) {
@@ -17,34 +10,20 @@ function normalizeRelativePath(filePath: string): string {
 
   const normalized = filePath.replace(/\\/g, "/");
 
-  if (
-    normalized.startsWith("/") ||
-    /^[a-zA-Z]:/.test(normalized)
-  ) {
-    throw new Error(
-      `Caminho absoluto não permitido: "${filePath}".`,
-    );
+  if (normalized.startsWith("/") || /^[a-zA-Z]:/.test(normalized)) {
+    throw new Error(`Caminho absoluto não permitido: "${filePath}".`);
   }
 
   const segments = normalized.split("/").filter(Boolean);
 
-  if (
-    segments.length === 0 ||
-    segments.some((segment) => segment === "..")
-  ) {
-    throw new Error(
-      `Caminho inseguro ou inválido: "${filePath}".`,
-    );
+  if (segments.length === 0 || segments.some((segment) => segment === "..")) {
+    throw new Error(`Caminho inseguro ou inválido: "${filePath}".`);
   }
 
-  const result = segments
-    .filter((segment) => segment !== ".")
-    .join("/");
+  const result = segments.filter((segment) => segment !== ".").join("/");
 
   if (!result) {
-    throw new Error(
-      `Caminho de arquivo inválido: "${filePath}".`,
-    );
+    throw new Error(`Caminho de arquivo inválido: "${filePath}".`);
   }
 
   return result;
@@ -55,11 +34,9 @@ function isInsideRoot(root: string, target: string): boolean {
 
   return (
     relative === "" ||
-    (
-      relative !== ".." &&
+    (relative !== ".." &&
       !relative.startsWith(`..${path.sep}`) &&
-      !path.isAbsolute(relative)
-    )
+      !path.isAbsolute(relative))
   );
 }
 
@@ -131,14 +108,8 @@ function parseDependencyGroup(
     return {};
   }
 
-  if (
-    typeof value !== "object" ||
-    value === null ||
-    Array.isArray(value)
-  ) {
-    throw new Error(
-      `O campo "${group}" do package.json deve ser um objeto.`,
-    );
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error(`O campo "${group}" do package.json deve ser um objeto.`);
   }
 
   const result: Record<string, string> = {};
@@ -156,9 +127,7 @@ function parseDependencyGroup(
   return result;
 }
 
-async function readPackageJson(
-  root: string,
-): Promise<{
+async function readPackageJson(root: string): Promise<{
   dependencies: Record<string, string>;
   devDependencies: Record<string, string>;
 }> {
@@ -181,27 +150,15 @@ async function readPackageJson(
     );
   }
 
-  if (
-    typeof parsed !== "object" ||
-    parsed === null ||
-    Array.isArray(parsed)
-  ) {
-    throw new Error(
-      'O conteúdo de "package.json" deve ser um objeto JSON.',
-    );
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    throw new Error('O conteúdo de "package.json" deve ser um objeto JSON.');
   }
 
   const packageJson = parsed as Record<string, unknown>;
 
   return {
-    dependencies: parseDependencyGroup(
-      packageJson,
-      "dependencies",
-    ),
-    devDependencies: parseDependencyGroup(
-      packageJson,
-      "devDependencies",
-    ),
+    dependencies: parseDependencyGroup(packageJson, "dependencies"),
+    devDependencies: parseDependencyGroup(packageJson, "devDependencies"),
   };
 }
 
@@ -245,10 +202,7 @@ export async function readProjectSnapshot(
       continue;
     }
 
-    const content = await readSafeFile(
-      canonicalRoot,
-      normalizedPath,
-    );
+    const content = await readSafeFile(canonicalRoot, normalizedPath);
 
     if (content !== undefined) {
       files[normalizedPath] = content;

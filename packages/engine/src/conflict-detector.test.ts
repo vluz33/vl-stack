@@ -1,13 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { detectConflicts } from "./conflict-detector";
-import type {
-  ExecutionPlan,
-  ProjectSnapshot,
-} from "./types";
+import type { ExecutionPlan, ProjectSnapshot } from "./types";
 
-function createPlan(
-  operations: ExecutionPlan["operations"],
-): ExecutionPlan {
+function createPlan(operations: ExecutionPlan["operations"]): ExecutionPlan {
   return {
     planVersion: 1,
     project: {

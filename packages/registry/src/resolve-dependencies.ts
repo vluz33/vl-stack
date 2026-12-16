@@ -29,9 +29,7 @@ export function resolveDependencies(
       const cycleStart = stack.indexOf(currentKey);
       const cycle = [...stack.slice(cycleStart), currentKey];
 
-      throw new Error(
-        `Ciclo de dependências detectado: ${cycle.join(" -> ")}`,
-      );
+      throw new Error(`Ciclo de dependências detectado: ${cycle.join(" -> ")}`);
     }
 
     const component = registry.get(reference);

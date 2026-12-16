@@ -25,9 +25,7 @@ export interface WriteFileOperation {
   content: string;
 }
 
-export type PlanOperation =
-  | InstallDependenciesOperation
-  | WriteFileOperation;
+export type PlanOperation = InstallDependenciesOperation | WriteFileOperation;
 
 export interface ExecutionPlan {
   planVersion: 1;
@@ -58,9 +56,7 @@ export interface ProjectSnapshot {
 }
 
 export type ConflictCode =
-  | "UNSAFE_FILE_PATH"
-  | "FILE_ALREADY_EXISTS"
-  | "DEPENDENCY_VERSION_MISMATCH";
+  "UNSAFE_FILE_PATH" | "FILE_ALREADY_EXISTS" | "DEPENDENCY_VERSION_MISMATCH";
 
 export interface PlanConflict {
   code: ConflictCode;
