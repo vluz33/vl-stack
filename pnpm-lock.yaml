@@ -38,6 +38,15 @@ importers:
 
   packages/cli:
     dependencies:
+      '@vl-stack/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@vl-stack/engine':
+        specifier: workspace:*
+        version: link:../engine
+      '@vl-stack/registry':
+        specifier: workspace:*
+        version: link:../registry
       commander:
         specifier: ^14.0.0
         version: 14.0.3

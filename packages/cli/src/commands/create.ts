@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { createInterface } from "node:readline/promises";
@@ -26,9 +27,17 @@ interface CreateOptions {
 }
 
 function getCatalogPath(): string {
-  // Funciona tanto em src/index.ts quanto em dist/index.js.
   const currentDirectory = dirname(fileURLToPath(import.meta.url));
-  return resolve(currentDirectory, "../../../catalog");
+
+  // Código-fonte: packages/cli/src/commands
+  // Build:        packages/cli/dist
+  const candidates = [
+    resolve(currentDirectory, "../../../../catalog"),
+    resolve(currentDirectory, "../../../catalog"),
+  ];
+
+  return candidates.find((candidate) => existsSync(candidate))
+    ?? candidates[0]!;
 }
 
 function defaultScope(name: string): string {

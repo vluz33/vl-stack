@@ -8,9 +8,10 @@
   },
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "tsup src/index.ts --format esm --target node22 --clean --bundle --no-external @vl-stack/engine,@vl-stack/registry,@vl-stack/contracts",
+    "build": "tsup src/index.ts --format esm --target node22 --clean",
     "start": "node dist/index.js",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --maxWorkers=1 --minWorkers=1"
   },
   "dependencies": {
     "@vl-stack/contracts": "workspace:*",
