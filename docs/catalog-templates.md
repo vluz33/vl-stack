@@ -1,52 +1,60 @@
-# Catálogo de templates
+# Catalog Templates
 
-## Objetivo
+## Objective
 
-A Fase 1 introduz a descrição declarativa dos arquivos que cada componente do catálogo fornece. O manifesto continua sendo a unidade de composição: aplicações, pacotes, receitas e presets podem declarar dependências e uma lista `files`.
+Phase 1 introduces declarative descriptions of the files provided by each catalog component.
 
-## Formato do manifesto
+The manifest remains the composition unit: applications, packages, recipes, and presets can declare dependencies and an optional `files` list.
 
-```json
-{
-  "schemaVersion": 1,
-  "kind": "application",
-  "id": "web",
-  "name": "Web",
-  "version": "1.0.0",
-  "description": "Aplicação web",
-  "files": [
+## Manifest Format
+
     {
-      "path": "apps/web/README.md",
-      "content": "# {{project.name}}\n\n{{project.description}}"
+      "schemaVersion": 1,
+      "kind": "application",
+      "id": "web",
+      "name": "Web",
+      "version": "1.0.0",
+      "description": "Web application",
+      "files": [
+        {
+          "path": "apps/web/README.md",
+          "content": "# {{project.name}}\n\n{{project.description}}"
+        }
+      ]
     }
-  ]
-}
-```
 
-`files` é opcional e assume `[]` quando omitido, preservando a compatibilidade com os manifestos anteriores. Cada entrada contém apenas `path` e `content`.
+The `files` property is optional and defaults to `[]` when omitted, preserving compatibility with previous manifests.
 
-## Variáveis suportadas
+Each entry contains only `path` and `content`.
 
-A renderização é intencionalmente restrita e não executa JavaScript, funções, filtros ou expressões:
+## Supported Variables
 
-| Token | Valor |
+Rendering is intentionally restricted. It does not execute JavaScript, functions, filters, or expressions.
+
+| Token | Value |
 |---|---|
-| `{{project.name}}` | Nome do projeto |
-| `{{project.scope}}` | Escopo do projeto |
-| `{{project.description}}` | Descrição ou string vazia |
-| `{{project.packageManager}}` | Gerenciador escolhido (`pnpm`, `npm`, `yarn` ou `bun`) |
+| `{{project.name}}` | Project name |
+| `{{project.scope}}` | Project package scope |
+| `{{project.description}}` | Project description or an empty string |
+| `{{project.packageManager}}` | Selected package manager (`pnpm`, `npm`, `yarn`, or `bun`) |
 
-Tokens desconhecidos e expressões não resolvidas interrompem a criação do plano com erro explícito. Valores são substituídos como texto literal.
+Unknown tokens and unresolved expressions cause plan creation to fail with an explicit error.
 
-## Segurança e determinismo
+Values are replaced as literal text.
 
-- Caminhos são relativos à raiz do projeto.
-- Caminhos absolutos, caminhos Windows, segmentos `.`/`..` e segmentos vazios são rejeitados.
-- Dois componentes não podem declarar o mesmo caminho no mesmo plano, mesmo que o conteúdo seja igual.
-- A ordem dos arquivos acompanha a ordem de resolução dos componentes e a ordem declarada no manifesto.
-- O Planner apenas transforma os templates em operações `write-file`; escrita, preflight, journal, lock e rollback continuam sob responsabilidade do Engine existente.
-- A operação de instalação de dependências permanece no plano e é adicionada depois das operações de escrita.
+## Security and Determinism
 
-## Limites desta fase
+- Paths must be relative to the project root.
+- Absolute paths, Windows paths, `.`, `..`, and empty path segments are rejected.
+- Two components cannot declare the same path within a single plan, even if their contents are identical.
+- File ordering follows component resolution order and the order declared in each manifest.
+- The Planner only transforms templates into `write-file` operations. File writing, preflight, journal, locking, and rollback remain the responsibility of the existing Engine.
+- Dependency installation remains part of the execution plan and is added after file-writing operations.
 
-Esta fase estabelece o contrato e a geração de operações. Não adiciona ainda templates completos de TanStack Start, Expo, Elysia ou dos pacotes compartilhados. Esses templates serão introduzidos nas próximas fases usando este contrato, com seus próprios README e testes.
+## Phase Limitations
+
+This phase establishes the template contract and operation generation.
+
+It does not yet introduce complete templates for TanStack Start, Expo, Elysia, or shared packages.
+
+These templates will be introduced in subsequent phases using this contract, together with their own READMEs and tests.

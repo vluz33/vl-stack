@@ -1,9 +1,9 @@
-# Catálogo de pacotes
+# Package Catalog
 
-- `core`: domínio e schemas compartilhados.
-- `db`: persistência PostgreSQL/Drizzle.
-- `auth`: Better Auth, com entradas separadas.
-- `notifications`: Web Push e tokens Expo.
-- `ui`: fronteiras de componentes web/mobile.
+- `core`: shared domain logic and schemas.
+- `db`: PostgreSQL persistence and Drizzle ORM.
+- `auth`: Better Auth with separate entry points.
+- `notifications`: Web Push and Expo push tokens.
+- `ui`: web and mobile component boundaries.
 
-Cada diretório de pacote contém um `manifest.json` validado pelo Registry.
+Each package directory contains a `manifest.json` validated by the Registry.

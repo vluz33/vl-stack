@@ -1,27 +1,33 @@
-# Shared Packages — Fase 4
+# Shared Packages — Phase 4
 
-A Fase 4 adiciona cinco pacotes ao catálogo do VL-stack.
+Phase 4 adds five packages to the VL-stack catalog.
 
-| Pacote | Responsabilidade | Fronteira |
+| Package | Responsibility | Boundary |
 |---|---|---|
-| `core` | schemas, tipos e regras puras | independente de framework |
-| `db` | PostgreSQL, Drizzle e migrations | somente server |
-| `auth` | Better Auth | entradas server/web/mobile |
-| `notifications` | Web Push e Expo Push Tokens | envio no backend |
-| `ui` | componentes compartilhados | entradas web e mobile |
+| `core` | Schemas, types, and pure business rules | Framework-independent |
+| `db` | PostgreSQL, Drizzle, and migrations | Server-only |
+| `auth` | Better Auth | Server/web/mobile entry points |
+| `notifications` | Web Push and Expo Push Tokens | Backend delivery |
+| `ui` | Shared components | Separate web and mobile entry points |
 
-## Seleção
+## Selection
 
-Os pacotes são selecionados por `packages` no `ProjectConfig`. Dependências npm são consolidadas pelo Planner em uma operação `install-dependencies`; conflitos de versões permanecem explícitos.
+Packages are selected through the `packages` property in `ProjectConfig`.
 
-## Limites arquiteturais
+NPM dependencies are consolidated by the Planner into an `install-dependencies` operation. Version conflicts remain explicit.
 
-- `core` não importa infraestrutura nem UI.
-- `db` não deve ser importado em código cliente.
-- `auth/server` mantém segredos no backend; clientes web/mobile não recebem `BETTER_AUTH_SECRET`.
-- `notifications/web` é backend-only. O app mobile registra seu Expo Push Token no backend.
-- `ui/web` e `ui/mobile` são entradas distintas para impedir mistura de React DOM e React Native.
+## Architectural Boundaries
 
-## Escopo desta fase
+- `core` must not import infrastructure or UI.
+- `db` must not be imported into client-side code.
+- `auth/server` keeps secrets on the backend. Web and mobile clients must never receive `BETTER_AUTH_SECRET`.
+- `notifications/web` is backend-only. The mobile application registers its Expo Push Token with the backend.
+- `ui/web` and `ui/mobile` are separate entry points to prevent React DOM and React Native dependencies from being mixed.
 
-Os pacotes entregam uma base inicial de código, manifests e documentação. A integração efetiva de Better Auth com o adapter Drizzle, o fluxo completo de Expo Push e os catálogos shadcn/react-native-reusables devem ser concluídos e validados nas fases de integração, não presumidos como prontos apenas pela presença dos pontos de entrada.
+## Phase Scope
+
+The packages provide an initial foundation of source code, manifests, and documentation.
+
+The actual integration of Better Auth with the Drizzle adapter, the complete Expo Push workflow, and the shadcn/react-native-reusables catalogs must be completed and validated during the integration phases.
+
+Their presence as entry points must not be interpreted as proof that these integrations are already complete.

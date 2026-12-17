@@ -1,9 +1,22 @@
-# Applications do VL-stack
+# VL-stack Applications
 
-A Fase 3 adiciona quatro componentes selecionáveis no catálogo: `application:web`, `application:manager`, `application:mobile` e `application:backend`.
+Phase 3 adds four selectable components to the catalog:
 
-Cada componente gera seu próprio diretório em `apps/`, com `package.json`, README, configuração TypeScript e ponto de entrada. Web e Manager usam TanStack Start; Mobile usa Expo Router/React Native; Backend usa Elysia.
+- `application:web`
+- `application:manager`
+- `application:mobile`
+- `application:backend`
 
-As dependências permanecem declaradas no `package.json` da aplicação, sem serem promovidas ao `package.json` raiz. A composição do workspace raiz, os pacotes compartilhados e os scripts globais serão integrados nas fases de preset/CLI.
+Each component generates its own directory under `apps/`, containing a `package.json`, README, TypeScript configuration, and entry point.
 
-Selecione os IDs em `applications` no `vl.config.ts`. Exemplo: `applications: ["web", "manager", "mobile", "backend"]`.
+Web and Manager use TanStack Start. Mobile uses Expo Router and React Native. Backend uses Elysia.
+
+Dependencies remain declared in each application's `package.json` instead of being promoted to the root `package.json`.
+
+Root workspace composition, shared packages, and global scripts will be integrated during the preset and CLI phases.
+
+Select application IDs through the `applications` property in `vl.config.ts`.
+
+Example:
+
+    applications: ["web", "manager", "mobile", "backend"]
