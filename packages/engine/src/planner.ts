@@ -4,6 +4,7 @@ import type {
   ComponentReference,
 } from "@vl-stack/contracts";
 import type { DependencyConflict, EngineInput, ExecutionPlan } from "./types";
+import { materializeDependencies } from "./dependency-materializer";
 
 const TEMPLATE_TOKEN = /\{\{([a-zA-Z][a-zA-Z0-9_.]*)\}\}/g;
 
@@ -191,10 +192,18 @@ export function createExecutionPlan(input: EngineInput): ExecutionPlan {
     "devPackageDependencies",
   );
 
-  const operations: ExecutionPlan["operations"] = createFileOperations(
+  const fileOperations: ExecutionPlan["operations"] = createFileOperations(
     resolvedComponents,
     input,
   );
+
+  const operations: ExecutionPlan["operations"] = materializeDependencies({
+    operations: fileOperations,
+    dependencies,
+    devDependencies,
+    projectName: input.config.project.name,
+    packageManager: input.config.packageManager,
+  });
 
   if (
     Object.keys(dependencies).length > 0 ||

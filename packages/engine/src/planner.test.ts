@@ -241,8 +241,25 @@ describe("Engine Planner", () => {
       registry,
     });
 
-    expect(plan.operations).toHaveLength(1);
-    expect(plan.operations[0]).toEqual({
+    expect(plan.operations).toHaveLength(2);
+
+    expect(plan.operations[0]).toMatchObject({
+      type: "write-file",
+      path: "package.json",
+    });
+
+    const rootPackage = JSON.parse(
+      (plan.operations[0] as Extract<
+        (typeof plan.operations)[number],
+        { type: "write-file" }
+      >).content,
+    );
+
+    expect(rootPackage.dependencies).toMatchObject({
+      "drizzle-orm": "^0.44.0",
+    });
+
+    expect(plan.operations[1]).toEqual({
       type: "install-dependencies",
       packageManager: "pnpm",
       dependencies: {
