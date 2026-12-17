@@ -68,11 +68,11 @@ describe("executePlanOperation", () => {
       commandExecutor,
     );
 
-    expect(calls).toEqual(["pnpm", "pnpm"]);
+    expect(calls).toEqual(["pnpm"]);
     expect(result.reversible).toBe(false);
     expect(result.receipt).toEqual({
       kind: "install-dependencies",
-      commandsCompleted: 2,
+      commandsCompleted: 1,
       reversible: false,
     });
   });
@@ -85,7 +85,7 @@ describe("executePlanOperation", () => {
       callCount += 1;
 
       if (callCount === 2) {
-        throw new Error("Falha simulada no segundo comando.");
+        throw new Error("Falha simulada no segundo target.");
       }
 
       return { stdout: "", stderr: "" };
@@ -99,6 +99,7 @@ describe("executePlanOperation", () => {
           packageManager: "pnpm",
           dependencies: { zod: "^4.1.0" },
           devDependencies: { vitest: "^3.2.0" },
+          installTargets: ["first", "second"],
         },
         commandExecutor,
       ),

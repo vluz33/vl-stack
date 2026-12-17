@@ -17,6 +17,7 @@ export interface InstallDependenciesOperation {
   packageManager: ProjectConfig["packageManager"];
   dependencies: Record<string, string>;
   devDependencies: Record<string, string>;
+  installTargets?: string[];
 }
 
 export interface WriteFileOperation {

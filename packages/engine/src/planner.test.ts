@@ -253,6 +253,7 @@ describe("Engine Planner", () => {
       devDependencies: {
         "drizzle-kit": "^0.31.0",
       },
+      installTargets: ["."],
     });
   });
 

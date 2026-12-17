@@ -24,7 +24,7 @@
     },
     {
       "path": "apps/mobile/app/_layout.tsx",
-      "content": "import { Stack } from \"expo-router\";\nimport { StatusBar } from \"expo-status-bar\";\n\nexport default function RootLayout() {\n  return <><StatusBar style=\"auto\" /><Stack screenOptions={ headerShown: false } /></>;\n}\n"
+      "content": "import { Stack } from \"expo-router\";\nimport { StatusBar } from \"expo-status-bar\";\n\nexport default function RootLayout() {\n  return <><StatusBar style=\"auto\" /><Stack screenOptions={\\{{ headerShown: false \\}}} /></>;\n}\n"
     },
     {
       "path": "apps/mobile/app/index.tsx",

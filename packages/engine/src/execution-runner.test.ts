@@ -221,6 +221,7 @@ describe("runExecutionPlan", () => {
         packageManager: "pnpm",
         dependencies: { zod: "^4.1.0" },
         devDependencies: { vitest: "^3.2.0" },
+        installTargets: ["first", "second"],
       },
     ]);
 
@@ -281,7 +282,7 @@ describe("runExecutionPlan", () => {
     expect(commandCount).toBe(0);
   });
 
-  it("executa dependências de produção e desenvolvimento separadamente", async () => {
+  it("instala dependências de produção e desenvolvimento em uma única execução", async () => {
     const root = await createProjectDirectory();
     const calls: Array<{ command: string; args: string[] }> = [];
 
@@ -309,11 +310,7 @@ describe("runExecutionPlan", () => {
     expect(calls).toEqual([
       {
         command: "pnpm",
-        args: ["add", "zod@^4.1.0"],
-      },
-      {
-        command: "pnpm",
-        args: ["add", "--save-dev", "vitest@^3.2.0"],
+        args: ["install"],
       },
     ]);
   });

@@ -10,17 +10,25 @@ const TEMPLATE_TOKEN = /\{\{([a-zA-Z][a-zA-Z0-9_.]*)\}\}/g;
 type TemplateContext = Record<string, string>;
 
 function renderTemplate(content: string, context: TemplateContext, component: string): string {
-  return content.replace(TEMPLATE_TOKEN, (_token, key: string) => {
-    const value = context[key];
-    if (value === undefined) {
-      throw new Error(`Variável de template desconhecida "${key}" em ${component}`);
-    }
-    return value;
-  }).replace(/\{\{[^{}]*\}\}/g, (token) => {
-    throw new Error(`Expressão de template inválida ${token} em ${component}`);
-  });
-}
+  const escapedOpen = "\u0000VL_TEMPLATE_OPEN\u0000";
+  const escapedClose = "\u0000VL_TEMPLATE_CLOSE\u0000";
 
+  return content
+    .replace(/\\\{\{/g, escapedOpen)
+    .replace(/\\\}\}/g, escapedClose)
+    .replace(TEMPLATE_TOKEN, (_token, key: string) => {
+      const value = context[key];
+      if (value === undefined) {
+        throw new Error(`Variável de template desconhecida "${key}" em ${component}`);
+      }
+      return value;
+    })
+    .replace(/\{\{[^{}]*\}\}/g, (token) => {
+      throw new Error(`Expressão de template inválida ${token} em ${component}`);
+    })
+    .replaceAll(escapedOpen, "{{")
+    .replaceAll(escapedClose, "}}");
+}
 function validateTemplatePath(path: string, component: string): string {
   if (path.includes("\\") || path.startsWith("/") || /^[a-zA-Z]:/.test(path)) {
     throw new Error(`Caminho de template inseguro "${path}" em ${component}`);
@@ -192,11 +200,34 @@ export function createExecutionPlan(input: EngineInput): ExecutionPlan {
     Object.keys(dependencies).length > 0 ||
     Object.keys(devDependencies).length > 0
   ) {
+    const plannedFiles = operations.filter(
+      (operation) => operation.type === "write-file",
+    );
+
+    const hasWorkspace = plannedFiles.some(
+      (operation) => operation.path === "pnpm-workspace.yaml",
+    );
+
+    const packageDirectories = [
+      ...new Set(
+        plannedFiles
+          .filter((operation) => operation.path.endsWith("/package.json"))
+          .map((operation) => operation.path.slice(0, -"/package.json".length)),
+      ),
+    ];
+
+    const installTargets = hasWorkspace
+      ? ["."]
+      : packageDirectories.length > 0
+        ? packageDirectories
+        : ["."];
+
     operations.push({
       type: "install-dependencies",
       packageManager: input.config.packageManager,
       dependencies,
       devDependencies,
+      installTargets,
     });
   }
 
