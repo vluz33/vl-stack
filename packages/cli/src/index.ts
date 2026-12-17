@@ -1,24 +1,17 @@
 #!/usr/bin/env node
 
 import { Command } from "commander";
+import { registerCreateCommand } from "./commands/create";
+import { registerInfoCommand } from "./commands/info";
 
 const program = new Command();
 
 program
   .name("vl")
-  .description("VL Stack - Project Scaffolding Toolkit")
+  .description("VL-stack - Project Scaffolding Toolkit")
   .version("0.1.0");
 
-program
-  .command("info")
-  .description("Display VL Stack information")
-  .action(() => {
-    console.log("");
-    console.log("VL Stack v0.1.0");
-    console.log("Project Scaffolding Toolkit");
-    console.log("");
-    console.log("Status: Ready");
-    console.log("");
-  });
+registerInfoCommand(program);
+registerCreateCommand(program);
 
-program.parse();
+await program.parseAsync(process.argv);
