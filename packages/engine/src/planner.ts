@@ -11,6 +11,11 @@ const TEMPLATE_TOKEN = /\{\{([a-zA-Z][a-zA-Z0-9_.]*)\}\}/g;
 
 type TemplateContext = Record<string, string>;
 
+type WriteFileOperation = Extract<
+  ExecutionPlan["operations"][number],
+  { type: "write-file" }
+>;
+
 function renderTemplate(
   content: string,
   context: TemplateContext,
@@ -39,6 +44,7 @@ function renderTemplate(
     .replaceAll(escapedOpen, "{{")
     .replaceAll(escapedClose, "}}");
 }
+
 function validateTemplatePath(path: string, component: string): string {
   if (path.includes("\\") || path.startsWith("/") || /^[a-zA-Z]:/.test(path)) {
     throw new Error(`Caminho de template inseguro "${path}" em ${component}`);
@@ -55,7 +61,7 @@ function validateTemplatePath(path: string, component: string): string {
 function createFileOperations(
   components: ComponentManifest[],
   input: EngineInput,
-): ExecutionPlan["operations"] {
+): WriteFileOperation[] {
   const context: TemplateContext = {
     "project.name": input.config.project.name,
     "project.scope": input.config.project.scope,
@@ -82,10 +88,61 @@ function createFileOperations(
   }
 
   return [...files.entries()].map(([path, file]) => ({
-    type: "write-file" as const,
+    type: "write-file",
     path,
     content: file.content,
   }));
+}
+
+function configureWorkspace(
+  operations: WriteFileOperation[],
+  packageManager: EngineInput["config"]["packageManager"],
+): WriteFileOperation[] {
+  const definition = getPackageManagerDefinition(packageManager);
+  const hasPnpmWorkspace = operations.some(
+    (operation) => operation.path === "pnpm-workspace.yaml",
+  );
+
+  if (
+    !hasPnpmWorkspace ||
+    definition.workspaceConfig === "pnpm-workspace.yaml"
+  ) {
+    return operations;
+  }
+
+  const workspacePackages = ["apps/*", "packages/*"];
+  const result = operations.filter(
+    (operation) => operation.path !== "pnpm-workspace.yaml",
+  );
+
+  const rootPackageIndex = result.findIndex(
+    (operation) => operation.path === "package.json",
+  );
+
+  if (rootPackageIndex === -1) {
+    throw new Error(
+      `O preset declara pnpm-workspace.yaml, mas não fornece package.json na raiz para ${packageManager}.`,
+    );
+  }
+
+  const rootPackage = result[rootPackageIndex];
+
+  let packageJson: Record<string, unknown>;
+
+  try {
+    packageJson = JSON.parse(rootPackage.content) as Record<string, unknown>;
+  } catch {
+    throw new Error("O package.json da raiz contém JSON inválido.");
+  }
+
+  packageJson.workspaces = workspacePackages;
+
+  result[rootPackageIndex] = {
+    ...rootPackage,
+    content: `${JSON.stringify(packageJson, null, 2)}\n`,
+  };
+
+  return result;
 }
 
 function getSelectedComponents(
@@ -205,9 +262,9 @@ export function createExecutionPlan(input: EngineInput): ExecutionPlan {
     "devPackageDependencies",
   );
 
-  const fileOperations: ExecutionPlan["operations"] = createFileOperations(
-    resolvedComponents,
-    input,
+  const fileOperations = configureWorkspace(
+    createFileOperations(resolvedComponents, input),
+    input.config.packageManager,
   );
 
   const operations: ExecutionPlan["operations"] = materializeDependencies({

@@ -89,3 +89,79 @@ describe("fullstack preset", () => {
     }
   });
 });
+
+describe.each([
+  ["pnpm", "pnpm-workspace.yaml"],
+  ["npm", "package.json"],
+  ["yarn", "package.json"],
+  ["bun", "package.json"],
+] as const)("workspace com %s", (packageManager, workspaceFile) => {
+  it("gera somente a configuração de workspace correspondente", async () => {
+    const catalogPath = join(
+      dirname(fileURLToPath(import.meta.url)),
+      "../../../catalog",
+    );
+    const registry = await loadRegistry(catalogPath);
+    const config = ProjectConfigSchema.parse({
+      project: {
+        name: "acme-platform",
+        scope: "@acme-platform",
+        description: "Plataforma de exemplo",
+      },
+      packageManager,
+      applications: [],
+      packages: [],
+      recipes: [],
+      presets: ["fullstack"],
+    });
+
+    const prepared = prepareProject({
+      projectRoot: "/tmp/acme-platform",
+      config,
+      registry,
+    });
+
+    const files = prepared.plan.operations.filter(
+      (operation) => operation.type === "write-file",
+    );
+
+    const paths = files.map((operation) => operation.path);
+
+    if (packageManager === "pnpm") {
+      expect(paths).toContain("pnpm-workspace.yaml");
+    } else {
+      expect(paths).not.toContain("pnpm-workspace.yaml");
+    }
+
+    expect(paths).toContain(workspaceFile);
+
+    const rootPackage = files.find(
+      (operation) =>
+        operation.path === "package.json" && operation.type === "write-file",
+    );
+
+    expect(rootPackage).toBeDefined();
+
+    if (rootPackage?.type === "write-file") {
+      const manifest = JSON.parse(rootPackage.content) as {
+        workspaces?: string[];
+      };
+
+      if (packageManager === "pnpm") {
+        expect(manifest.workspaces).toBeUndefined();
+      } else {
+        expect(manifest.workspaces).toEqual(["apps/*", "packages/*"]);
+      }
+    }
+
+    const install = prepared.plan.operations.find(
+      (operation) => operation.type === "install-dependencies",
+    );
+
+    expect(install).toMatchObject({
+      type: "install-dependencies",
+      packageManager,
+      installTargets: ["."],
+    });
+  });
+});
