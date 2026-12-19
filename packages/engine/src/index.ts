@@ -65,3 +65,13 @@ export type {
 
 export { acquireProjectExecutionLock } from "./project-lock";
 export type { ProjectLock } from "./project-lock";
+
+export {
+  getPackageManagerDefinition,
+  getInstallCommand,
+} from "./package-managers";
+
+export type {
+  PackageManager,
+  PackageManagerDefinition,
+} from "./package-managers";
