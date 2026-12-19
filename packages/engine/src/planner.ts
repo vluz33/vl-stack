@@ -5,6 +5,7 @@ import type {
 } from "@vl-stack/contracts";
 import type { DependencyConflict, EngineInput, ExecutionPlan } from "./types";
 import { materializeDependencies } from "./dependency-materializer";
+import { getPackageManagerDefinition } from "./package-managers";
 
 const TEMPLATE_TOKEN = /\{\{([a-zA-Z][a-zA-Z0-9_.]*)\}\}/g;
 
@@ -213,9 +214,33 @@ export function createExecutionPlan(input: EngineInput): ExecutionPlan {
       (operation) => operation.type === "write-file",
     );
 
-    const hasWorkspace = plannedFiles.some(
-      (operation) => operation.path === "pnpm-workspace.yaml",
+    const packageManagerDefinition = getPackageManagerDefinition(
+      input.config.packageManager,
     );
+
+    const hasWorkspace = plannedFiles.some((operation) => {
+      if (operation.path !== packageManagerDefinition.workspaceConfig) {
+        return false;
+      }
+
+      if (operation.path === "pnpm-workspace.yaml") {
+        return true;
+      }
+
+      if (operation.path !== "package.json") {
+        return false;
+      }
+
+      try {
+        const packageJson = JSON.parse(operation.content) as {
+          workspaces?: unknown;
+        };
+        return Array.isArray(packageJson.workspaces) &&
+          packageJson.workspaces.length > 0;
+      } catch {
+        return false;
+      }
+    });
 
     const packageDirectories = [
       ...new Set(

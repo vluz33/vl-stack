@@ -11,6 +11,7 @@ import type {
   OperationReceipt,
 } from "./execution-journal";
 import type { PlanOperation } from "./types";
+import { getInstallCommand } from "./package-managers";
 
 export interface CommandResult {
   stdout: string;
@@ -137,21 +138,6 @@ export const executeCommand: CommandExecutor = (command, args, cwd) =>
       );
     });
   });
-
-function getInstallCommand(
-  manager: Extract<PlanOperation, { type: "install-dependencies" }>["packageManager"],
-): { command: string; args: string[] } {
-  switch (manager) {
-    case "pnpm":
-      return { command: "pnpm", args: ["install"] };
-    case "npm":
-      return { command: "npm", args: ["install"] };
-    case "yarn":
-      return { command: "yarn", args: ["install"] };
-    case "bun":
-      return { command: "bun", args: ["install"] };
-  }
-}
 
 function createInstallReceipt(
   commandsCompleted: number,
