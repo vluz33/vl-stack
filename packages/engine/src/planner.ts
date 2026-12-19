@@ -262,8 +262,11 @@ export function createExecutionPlan(input: EngineInput): ExecutionPlan {
     "devPackageDependencies",
   );
 
-  const fileOperations = configureWorkspace(
-    createFileOperations(resolvedComponents, input),
+  const fileOperations = normalizePackageManagerMetadata(
+    configureWorkspace(
+      createFileOperations(resolvedComponents, input),
+      input.config.packageManager,
+    ),
     input.config.packageManager,
   );
 
@@ -349,4 +352,34 @@ export function createExecutionPlan(input: EngineInput): ExecutionPlan {
     resolvedComponents,
     operations,
   };
+}
+
+function normalizePackageManagerMetadata(
+  operations: ExecutionPlan["operations"],
+  packageManager: EngineInput["config"]["packageManager"],
+): ExecutionPlan["operations"] {
+  if (packageManager === "pnpm") {
+    return operations;
+  }
+
+  return operations.map((operation) => {
+    if (operation.type !== "write-file" || operation.path !== "package.json") {
+      return operation;
+    }
+
+    let packageJson: Record<string, unknown>;
+
+    try {
+      packageJson = JSON.parse(operation.content) as Record<string, unknown>;
+    } catch {
+      throw new Error("O package.json da raiz contém JSON inválido.");
+    }
+
+    delete packageJson.packageManager;
+
+    return {
+      ...operation,
+      content: `${JSON.stringify(packageJson, null, 2)}\n`,
+    };
+  });
 }
