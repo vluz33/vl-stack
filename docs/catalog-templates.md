@@ -31,11 +31,11 @@ Each entry contains only `path` and `content`.
 
 Rendering is intentionally restricted. It does not execute JavaScript, functions, filters, or expressions.
 
-| Token | Value |
-|---|---|
-| `{{project.name}}` | Project name |
-| `{{project.scope}}` | Project package scope |
-| `{{project.description}}` | Project description or an empty string |
+| Token                        | Value                                                      |
+| ---------------------------- | ---------------------------------------------------------- |
+| `{{project.name}}`           | Project name                                               |
+| `{{project.scope}}`          | Project package scope                                      |
+| `{{project.description}}`    | Project description or an empty string                     |
 | `{{project.packageManager}}` | Selected package manager (`pnpm`, `npm`, `yarn`, or `bun`) |
 
 Unknown tokens and unresolved expressions cause plan creation to fail with an explicit error.

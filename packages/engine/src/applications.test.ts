@@ -5,20 +5,35 @@ import { ProjectConfigSchema } from "@vl-stack/contracts";
 import { loadRegistry } from "@vl-stack/registry";
 import { prepareProject } from "./project-generator";
 
-const catalogPath = join(dirname(fileURLToPath(import.meta.url)), "../../../catalog");
+const catalogPath = join(
+  dirname(fileURLToPath(import.meta.url)),
+  "../../../catalog",
+);
 
 describe("Applications do catálogo", () => {
   it("carrega e compõe web, manager, mobile e backend sem colisões", async () => {
     const registry = await loadRegistry(catalogPath);
     const config = ProjectConfigSchema.parse({
-      project: { name: "projeto-exemplo", scope: "@projeto-exemplo", description: "Projeto de teste" },
+      project: {
+        name: "projeto-exemplo",
+        scope: "@projeto-exemplo",
+        description: "Projeto de teste",
+      },
       packageManager: "pnpm",
       applications: ["web", "manager", "mobile", "backend"],
-      packages: [], recipes: [], presets: [],
+      packages: [],
+      recipes: [],
+      presets: [],
     });
 
-    const prepared = prepareProject({ projectRoot: "/tmp/projeto-exemplo", config, registry });
-    const files = prepared.plan.operations.filter((operation) => operation.type === "write-file");
+    const prepared = prepareProject({
+      projectRoot: "/tmp/projeto-exemplo",
+      config,
+      registry,
+    });
+    const files = prepared.plan.operations.filter(
+      (operation) => operation.type === "write-file",
+    );
     const paths = files.map((operation) => operation.path);
 
     expect(prepared.summary.selectedComponents).toBe(4);
@@ -30,10 +45,16 @@ describe("Applications do catálogo", () => {
     expect(paths).toContain("apps/mobile/app/index.tsx");
     expect(paths).toContain("apps/backend/src/index.ts");
 
-    const mobilePackage = files.find((operation) => operation.type === "write-file" && operation.path === "apps/mobile/package.json");
+    const mobilePackage = files.find(
+      (operation) =>
+        operation.type === "write-file" &&
+        operation.path === "apps/mobile/package.json",
+    );
     expect(mobilePackage?.type).toBe("write-file");
     if (mobilePackage?.type === "write-file") {
-      expect(JSON.parse(mobilePackage.content).name).toBe("@projeto-exemplo/mobile");
+      expect(JSON.parse(mobilePackage.content).name).toBe(
+        "@projeto-exemplo/mobile",
+      );
     }
   });
 });

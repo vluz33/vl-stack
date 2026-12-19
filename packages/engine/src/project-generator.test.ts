@@ -2,7 +2,10 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { ProjectConfigSchema, type ComponentManifest } from "@vl-stack/contracts";
+import {
+  ProjectConfigSchema,
+  type ComponentManifest,
+} from "@vl-stack/contracts";
 import { generateProject, prepareProject } from "./project-generator";
 
 const component: ComponentManifest = {
@@ -72,7 +75,9 @@ describe("Project Generator", () => {
       },
     ]);
 
-    await expect(readFile(join(projectRoot, "README.md"), "utf8")).rejects.toMatchObject({
+    await expect(
+      readFile(join(projectRoot, "README.md"), "utf8"),
+    ).rejects.toMatchObject({
       code: "ENOENT",
     });
   });
@@ -84,8 +89,8 @@ describe("Project Generator", () => {
 
     expect(result.execution.status).toBe("completed");
     expect(result.summary.files).toBe(1);
-    await expect(readFile(join(projectRoot, "README.md"), "utf8")).resolves.toBe(
-      "# app-teste\nProjeto criado pelo gerador",
-    );
+    await expect(
+      readFile(join(projectRoot, "README.md"), "utf8"),
+    ).resolves.toBe("# app-teste\nProjeto criado pelo gerador");
   });
 });

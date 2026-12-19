@@ -4,10 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { createExecutionJournal } from "./execution-journal";
-import {
-  JournalPersistenceError,
-  saveExecutionJournal,
-} from "./journal-store";
+import { JournalPersistenceError, saveExecutionJournal } from "./journal-store";
 import type { JournalStoreFileSystem } from "./journal-store";
 import type { ExecutionPlan } from "./types";
 
@@ -40,8 +37,7 @@ function createFileSystem(
   return {
     lstat: nodeFs.lstat,
     mkdir: nodeFs.mkdir,
-    open: async (path, flags, mode) =>
-      nodeFs.open(path, flags, mode),
+    open: async (path, flags, mode) => nodeFs.open(path, flags, mode),
     rename: nodeFs.rename,
     unlink: nodeFs.unlink,
     ...overrides,
@@ -97,9 +93,7 @@ describe("Execution Journal Store - falhas de persistência", () => {
       },
     });
 
-    const error = await captureFailure(() =>
-      saveExecutionJournal(journal, fs),
-    );
+    const error = await captureFailure(() => saveExecutionJournal(journal, fs));
 
     expect(error.committed).toBe(false);
 
@@ -118,8 +112,7 @@ describe("Execution Journal Store - falhas de persistência", () => {
         const handle = await nodeFs.open(path, flags, mode);
 
         return {
-          writeFile: (data, encoding) =>
-            handle.writeFile(data, encoding),
+          writeFile: (data, encoding) => handle.writeFile(data, encoding),
           sync: async () => {
             throw new Error("Falha simulada no sync do arquivo.");
           },
@@ -128,9 +121,7 @@ describe("Execution Journal Store - falhas de persistência", () => {
       },
     });
 
-    const error = await captureFailure(() =>
-      saveExecutionJournal(journal, fs),
-    );
+    const error = await captureFailure(() => saveExecutionJournal(journal, fs));
 
     expect(error.committed).toBe(false);
 
@@ -147,8 +138,7 @@ describe("Execution Journal Store - falhas de persistência", () => {
         const handle = await nodeFs.open(path, flags, mode);
 
         return {
-          writeFile: (data, encoding) =>
-            handle.writeFile(data, encoding),
+          writeFile: (data, encoding) => handle.writeFile(data, encoding),
           sync: () => handle.sync(),
           close: async () => {
             await handle.close();
@@ -158,9 +148,7 @@ describe("Execution Journal Store - falhas de persistência", () => {
       },
     });
 
-    const error = await captureFailure(() =>
-      saveExecutionJournal(journal, fs),
-    );
+    const error = await captureFailure(() => saveExecutionJournal(journal, fs));
 
     expect(error.committed).toBe(false);
 
@@ -178,9 +166,7 @@ describe("Execution Journal Store - falhas de persistência", () => {
       },
     });
 
-    const error = await captureFailure(() =>
-      saveExecutionJournal(journal, fs),
-    );
+    const error = await captureFailure(() => saveExecutionJournal(journal, fs));
 
     expect(error.committed).toBe(false);
 
@@ -199,8 +185,7 @@ describe("Execution Journal Store - falhas de persistência", () => {
 
         if (path === directory && flags === "r") {
           return {
-            writeFile: (data, encoding) =>
-              handle.writeFile(data, encoding),
+            writeFile: (data, encoding) => handle.writeFile(data, encoding),
             sync: async () => {
               throw new Error("Sync do diretório não suportado.");
             },
@@ -212,17 +197,12 @@ describe("Execution Journal Store - falhas de persistência", () => {
       },
     });
 
-    const error = await captureFailure(() =>
-      saveExecutionJournal(journal, fs),
-    );
+    const error = await captureFailure(() => saveExecutionJournal(journal, fs));
 
     expect(error.committed).toBe(true);
 
     const persisted = JSON.parse(
-      await nodeFs.readFile(
-        join(directory, `${journal.id}.json`),
-        "utf8",
-      ),
+      await nodeFs.readFile(join(directory, `${journal.id}.json`), "utf8"),
     );
 
     expect(persisted.id).toBe(journal.id);
@@ -239,8 +219,7 @@ describe("Execution Journal Store - falhas de persistência", () => {
 
         if (path === directory && flags === "r") {
           return {
-            writeFile: (data, encoding) =>
-              handle.writeFile(data, encoding),
+            writeFile: (data, encoding) => handle.writeFile(data, encoding),
             sync: () => handle.sync(),
             close: async () => {
               await handle.close();
@@ -253,9 +232,7 @@ describe("Execution Journal Store - falhas de persistência", () => {
       },
     });
 
-    const error = await captureFailure(() =>
-      saveExecutionJournal(journal, fs),
-    );
+    const error = await captureFailure(() => saveExecutionJournal(journal, fs));
 
     expect(error.committed).toBe(true);
 
@@ -284,9 +261,7 @@ describe("Execution Journal Store - falhas de persistência", () => {
       },
     });
 
-    const error = await captureFailure(() =>
-      saveExecutionJournal(journal, fs),
-    );
+    const error = await captureFailure(() => saveExecutionJournal(journal, fs));
 
     expect(error.committed).toBe(false);
     expect(error.causeValue).toBeInstanceOf(AggregateError);

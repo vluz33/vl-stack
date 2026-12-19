@@ -34,11 +34,7 @@ describe("Project Lock hardening", () => {
   });
 
   async function createExistingLock(): Promise<string> {
-    const lockDirectory = join(
-      projectRoot,
-      ".vl-stack",
-      "execution.lock",
-    );
+    const lockDirectory = join(projectRoot, ".vl-stack", "execution.lock");
 
     await mkdir(lockDirectory, { recursive: true, mode: 0o700 });
 
@@ -59,16 +55,13 @@ describe("Project Lock hardening", () => {
     const ownerPath = join(lockDirectory, "owner.json");
     const externalFile = join(temporaryDirectory, "external.json");
 
-    await writeFile(
-      externalFile,
-      JSON.stringify(validMetadata()),
-    );
+    await writeFile(externalFile, JSON.stringify(validMetadata()));
 
     await symlink(externalFile, ownerPath);
 
-    await expect(
-      acquireProjectExecutionLock(projectRoot),
-    ).rejects.toThrow(/metadados inválidos ou inseguros/i);
+    await expect(acquireProjectExecutionLock(projectRoot)).rejects.toThrow(
+      /metadados inválidos ou inseguros/i,
+    );
 
     const externalContent = await readFile(externalFile, "utf8");
 
@@ -82,14 +75,11 @@ describe("Project Lock hardening", () => {
   it("rejects invalid JSON in owner.json", async () => {
     const lockDirectory = await createExistingLock();
 
-    await writeFile(
-      join(lockDirectory, "owner.json"),
-      "{ invalid json",
-    );
+    await writeFile(join(lockDirectory, "owner.json"), "{ invalid json");
 
-    await expect(
-      acquireProjectExecutionLock(projectRoot),
-    ).rejects.toThrow(/metadados inválidos ou inseguros/i);
+    await expect(acquireProjectExecutionLock(projectRoot)).rejects.toThrow(
+      /metadados inválidos ou inseguros/i,
+    );
   });
 
   it("rejects invalid lock metadata", async () => {
@@ -105,9 +95,9 @@ describe("Project Lock hardening", () => {
       }),
     );
 
-    await expect(
-      acquireProjectExecutionLock(projectRoot),
-    ).rejects.toThrow(/metadados inválidos ou inseguros/i);
+    await expect(acquireProjectExecutionLock(projectRoot)).rejects.toThrow(
+      /metadados inválidos ou inseguros/i,
+    );
   });
 
   it("does not release a lock whose token was changed", async () => {
@@ -128,13 +118,9 @@ describe("Project Lock hardening", () => {
       /não pertence mais a esta execução/i,
     );
 
-    expect(
-      await readFile(ownerPath, "utf8"),
-    ).toBe(JSON.stringify(metadata));
+    expect(await readFile(ownerPath, "utf8")).toBe(JSON.stringify(metadata));
 
-    await expect(
-      acquireProjectExecutionLock(projectRoot),
-    ).rejects.toThrow();
+    await expect(acquireProjectExecutionLock(projectRoot)).rejects.toThrow();
   });
 
   it("detects replacement of owner.json even with the same token", async () => {
@@ -147,9 +133,7 @@ describe("Project Lock hardening", () => {
       "owner.json",
     );
 
-    const original = JSON.parse(
-      await readFile(ownerPath, "utf8"),
-    );
+    const original = JSON.parse(await readFile(ownerPath, "utf8"));
 
     await unlink(ownerPath);
     await writeFile(ownerPath, JSON.stringify(original));
@@ -158,19 +142,13 @@ describe("Project Lock hardening", () => {
       /arquivo proprietário foi substituído/i,
     );
 
-    expect(
-      await readFile(ownerPath, "utf8"),
-    ).toBe(JSON.stringify(original));
+    expect(await readFile(ownerPath, "utf8")).toBe(JSON.stringify(original));
   });
 
   it("does not release a lock whose owner.json became a symlink", async () => {
     const lock = await acquireProjectExecutionLock(projectRoot);
 
-    const lockDirectory = join(
-      projectRoot,
-      ".vl-stack",
-      "execution.lock",
-    );
+    const lockDirectory = join(projectRoot, ".vl-stack", "execution.lock");
 
     const ownerPath = join(lockDirectory, "owner.json");
     const externalFile = join(temporaryDirectory, "external.json");
@@ -197,13 +175,7 @@ describe("Project Lock hardening", () => {
     await expect(lock.release()).resolves.toBeUndefined();
 
     await expect(
-      lstat(
-        join(
-          projectRoot,
-          ".vl-stack",
-          "execution.lock",
-        ),
-      ),
+      lstat(join(projectRoot, ".vl-stack", "execution.lock")),
     ).rejects.toThrow();
   });
 
@@ -218,12 +190,10 @@ describe("Project Lock hardening", () => {
       }),
     );
 
-    await expect(
-      acquireProjectExecutionLock(projectRoot),
-    ).rejects.toThrow(/abandonado/i);
+    await expect(acquireProjectExecutionLock(projectRoot)).rejects.toThrow(
+      /abandonado/i,
+    );
 
-    expect(
-      await lstat(lockDirectory),
-    ).toBeDefined();
+    expect(await lstat(lockDirectory)).toBeDefined();
   });
 });

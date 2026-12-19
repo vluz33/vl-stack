@@ -319,7 +319,6 @@ export async function writePlannedFile(
     const cleanupErrors: unknown[] = [];
 
     await closeHandle(handle, cleanupErrors);
-    handle = undefined;
 
     if (created) {
       try {

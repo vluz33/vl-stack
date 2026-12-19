@@ -11,7 +11,11 @@ const TEMPLATE_TOKEN = /\{\{([a-zA-Z][a-zA-Z0-9_.]*)\}\}/g;
 
 type TemplateContext = Record<string, string>;
 
-function renderTemplate(content: string, context: TemplateContext, component: string): string {
+function renderTemplate(
+  content: string,
+  context: TemplateContext,
+  component: string,
+): string {
   const escapedOpen = "\u0000VL_TEMPLATE_OPEN\u0000";
   const escapedClose = "\u0000VL_TEMPLATE_CLOSE\u0000";
 
@@ -21,12 +25,16 @@ function renderTemplate(content: string, context: TemplateContext, component: st
     .replace(TEMPLATE_TOKEN, (_token, key: string) => {
       const value = context[key];
       if (value === undefined) {
-        throw new Error(`Variável de template desconhecida "${key}" em ${component}`);
+        throw new Error(
+          `Variável de template desconhecida "${key}" em ${component}`,
+        );
       }
       return value;
     })
     .replace(/\{\{[^{}]*\}\}/g, (token) => {
-      throw new Error(`Expressão de template inválida ${token} em ${component}`);
+      throw new Error(
+        `Expressão de template inválida ${token} em ${component}`,
+      );
     })
     .replaceAll(escapedOpen, "{{")
     .replaceAll(escapedClose, "}}");
@@ -36,7 +44,9 @@ function validateTemplatePath(path: string, component: string): string {
     throw new Error(`Caminho de template inseguro "${path}" em ${component}`);
   }
   const segments = path.split("/");
-  if (segments.some((segment) => !segment || segment === "." || segment === "..")) {
+  if (
+    segments.some((segment) => !segment || segment === "." || segment === "..")
+  ) {
     throw new Error(`Caminho de template inseguro "${path}" em ${component}`);
   }
   return segments.join("/");
@@ -60,7 +70,9 @@ function createFileOperations(
       const path = validateTemplatePath(file.path, componentName);
       const existing = files.get(path);
       if (existing) {
-        throw new Error(`Arquivo de template duplicado "${path}" declarado por ${existing.component} e ${componentName}`);
+        throw new Error(
+          `Arquivo de template duplicado "${path}" declarado por ${existing.component} e ${componentName}`,
+        );
       }
       files.set(path, {
         content: renderTemplate(file.content, context, componentName),
@@ -235,8 +247,10 @@ export function createExecutionPlan(input: EngineInput): ExecutionPlan {
         const packageJson = JSON.parse(operation.content) as {
           workspaces?: unknown;
         };
-        return Array.isArray(packageJson.workspaces) &&
-          packageJson.workspaces.length > 0;
+        return (
+          Array.isArray(packageJson.workspaces) &&
+          packageJson.workspaces.length > 0
+        );
       } catch {
         return false;
       }

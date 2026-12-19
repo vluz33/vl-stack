@@ -5,7 +5,11 @@ import { join } from "node:path";
 
 import type { ExecutionPlan } from "./types";
 import type { CommandExecutor } from "./operation-executor";
-import { JournalPersistenceError, loadExecutionJournal, saveExecutionJournal } from "./journal-store";
+import {
+  JournalPersistenceError,
+  loadExecutionJournal,
+  saveExecutionJournal,
+} from "./journal-store";
 import { acquireProjectExecutionLock } from "./project-lock";
 import { runExecutionPlan } from "./execution-runner";
 

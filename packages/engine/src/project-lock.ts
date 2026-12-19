@@ -1,14 +1,6 @@
 import { randomUUID } from "node:crypto";
-import {
-  constants,
-} from "node:fs";
-import {
-  lstat,
-  mkdir,
-  open,
-  rmdir,
-  unlink,
-} from "node:fs/promises";
+import { constants } from "node:fs";
+import { lstat, mkdir, open, rmdir, unlink } from "node:fs/promises";
 import type { Stats } from "node:fs";
 import { join, resolve } from "node:path";
 
@@ -168,9 +160,7 @@ async function ensureMetadataDirectory(root: string): Promise<string> {
   return metadataDirectory;
 }
 
-async function describeExistingLock(
-  lockDirectory: string,
-): Promise<string> {
+async function describeExistingLock(lockDirectory: string): Promise<string> {
   const ownerPath = join(lockDirectory, "owner.json");
 
   let metadata: LockMetadata;
@@ -219,22 +209,23 @@ export async function acquireProjectExecutionLock(
   const lockDirectory = join(metadataDirectory, "execution.lock");
   const ownerPath = join(lockDirectory, "owner.json");
 
-  let lockCreated = false;
-
   try {
     // mkdir é atômico: somente um processo consegue criar o diretório.
     await mkdir(lockDirectory, { mode: 0o700 });
-    lockCreated = true;
   } catch (error) {
     if (!isErrno(error, "EEXIST")) throw error;
 
     const info = await lstat(lockDirectory);
 
     if (info.isSymbolicLink() || !info.isDirectory()) {
-      throw new Error("O destino do lock não é um diretório seguro.");
+      throw new Error("O destino do lock não é um diretório seguro.", {
+        cause: error,
+      });
     }
 
-    throw new Error(await describeExistingLock(lockDirectory));
+    throw new Error(await describeExistingLock(lockDirectory), {
+      cause: error,
+    });
   }
 
   const lockInfo = await lstat(lockDirectory);
@@ -289,29 +280,27 @@ export async function acquireProjectExecutionLock(
     }
   } catch (error) {
     // A limpeza só é tentada se o diretório ainda for o mesmo.
-    if (lockCreated) {
-      try {
-        await assertDirectoryIdentity(lockDirectory, lockIdentity);
+    try {
+      await assertDirectoryIdentity(lockDirectory, lockIdentity);
 
-        if (ownerIdentity) {
-          try {
-            const current = await readLockMetadata(ownerPath);
+      if (ownerIdentity) {
+        try {
+          const current = await readLockMetadata(ownerPath);
 
-            if (
-              current.metadata.token === token &&
-              sameIdentity(current.identity, ownerIdentity)
-            ) {
-              await unlink(ownerPath);
-            }
-          } catch (cleanupError) {
-            if (!isErrno(cleanupError, "ENOENT")) throw cleanupError;
+          if (
+            current.metadata.token === token &&
+            sameIdentity(current.identity, ownerIdentity)
+          ) {
+            await unlink(ownerPath);
           }
+        } catch (cleanupError) {
+          if (!isErrno(cleanupError, "ENOENT")) throw cleanupError;
         }
-
-        await rmdir(lockDirectory);
-      } catch {
-        // Preserva o erro original e nunca remove um diretório substituído.
       }
+
+      await rmdir(lockDirectory);
+    } catch {
+      // Preserva o erro original e nunca remove um diretório substituído.
     }
 
     throw error;
@@ -355,9 +344,7 @@ export async function acquireProjectExecutionLock(
         ownerAgain.metadata.token !== token ||
         !sameIdentity(ownerAgain.identity, ownerIdentity)
       ) {
-        throw new Error(
-          "A propriedade do lock mudou durante a liberação.",
-        );
+        throw new Error("A propriedade do lock mudou durante a liberação.");
       }
 
       await unlink(ownerPath);

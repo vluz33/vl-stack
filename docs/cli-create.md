@@ -27,21 +27,21 @@ Creates a new project using a catalog preset.
 
 Arguments:
 
-| Argument | Description |
-|---|---|
-| name | Name of the project directory. |
+| Argument | Description                    |
+| -------- | ------------------------------ |
+| name     | Name of the project directory. |
 
 Options:
 
-| Option | Description |
-|---|---|
-| -d, --description <text> | Project description. |
-| -s, --scope <scope> | Monorepo package scope. |
-| -p, --preset <preset> | Catalog preset. |
-| --dir <path> | Destination directory. |
-| --package-manager <manager> | Package manager. |
-| --dry-run | Prepares and displays the plan without writing files. |
-| -y, --yes | Skips interactive confirmation when applicable. |
+| Option                      | Description                                           |
+| --------------------------- | ----------------------------------------------------- |
+| -d, --description <text>    | Project description.                                  |
+| -s, --scope <scope>         | Monorepo package scope.                               |
+| -p, --preset <preset>       | Catalog preset.                                       |
+| --dir <path>                | Destination directory.                                |
+| --package-manager <manager> | Package manager.                                      |
+| --dry-run                   | Prepares and displays the plan without writing files. |
+| -y, --yes                   | Skips interactive confirmation when applicable.       |
 
 Basic example:
 

@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  getInstallCommand,
-  getPackageManagerDefinition,
-} from "./index";
+import { getInstallCommand, getPackageManagerDefinition } from "./index";
 
 describe("package managers", () => {
   it.each([

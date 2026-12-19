@@ -129,11 +129,11 @@ Do not assume package managers are interchangeable command aliases. Each adapter
 
 Generate the appropriate workspace configuration for the selected package manager.
 
-| Concern | pnpm | Bun | npm | Yarn |
-| --- | --- | --- | --- | --- |
+| Concern                 | pnpm                | Bun                        | npm                        | Yarn                       |
+| ----------------------- | ------------------- | -------------------------- | -------------------------- | -------------------------- |
 | Workspace configuration | pnpm-workspace.yaml | workspaces in package.json | workspaces in package.json | workspaces in package.json |
-| Lockfile | pnpm-lock.yaml | bun.lock | package-lock.json | yarn.lock |
-| Install command | pnpm install | bun install | npm install | yarn install |
+| Lockfile                | pnpm-lock.yaml      | bun.lock                   | package-lock.json          | yarn.lock                  |
+| Install command         | pnpm install        | bun install                | npm install                | yarn install               |
 
 The generated root manifest should declare the selected package manager appropriately when supported.
 

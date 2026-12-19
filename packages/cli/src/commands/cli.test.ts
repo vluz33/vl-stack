@@ -9,10 +9,7 @@ import { describe, expect, it } from "vitest";
 
 const currentDirectory = dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = resolve(currentDirectory, "../../../../");
-const cliEntry = resolve(
-  repositoryRoot,
-  "packages/cli/src/index.ts",
-);
+const cliEntry = resolve(repositoryRoot, "packages/cli/src/index.ts");
 
 interface CliResult {
   status: number | null;
@@ -73,10 +70,7 @@ describe("VL-stack CLI", () => {
   });
 
   it("prepara o projeto em dry-run sem criar o diretório", () => {
-    const target = resolve(
-      tmpdir(),
-      `vl-stack-cli-dry-run-${randomUUID()}`,
-    );
+    const target = resolve(tmpdir(), `vl-stack-cli-dry-run-${randomUUID()}`);
 
     expect(existsSync(target)).toBe(false);
 
@@ -108,21 +102,14 @@ describe("VL-stack CLI", () => {
   });
 
   it("rejeita um nome de projeto vazio", () => {
-    const result = runCli([
-      "create",
-      "",
-      "--dry-run",
-    ]);
+    const result = runCli(["create", "", "--dry-run"]);
 
     expect(result.status).toBe(1);
     expect(result.output).toContain("Erro:");
   });
 
   it("aceita um scope npm válido", () => {
-    const target = resolve(
-      tmpdir(),
-      `vl-stack-cli-scope-${randomUUID()}`,
-    );
+    const target = resolve(tmpdir(), `vl-stack-cli-scope-${randomUUID()}`);
 
     const result = runCli([
       "create",

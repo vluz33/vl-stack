@@ -37,8 +37,7 @@ describe("dependency materializer", () => {
 
     const root = result.find(
       (operation) =>
-        operation.type === "write-file" &&
-        operation.path === "package.json",
+        operation.type === "write-file" && operation.path === "package.json",
     );
 
     expect(root?.type).toBe("write-file");
@@ -80,8 +79,7 @@ describe("dependency materializer", () => {
 
     const root = result.find(
       (operation) =>
-        operation.type === "write-file" &&
-        operation.path === "package.json",
+        operation.type === "write-file" && operation.path === "package.json",
     );
 
     if (root?.type !== "write-file") {
@@ -135,10 +133,7 @@ describe("dependency materializer", () => {
           dependencies: { zod: "^4.1.0" },
         }),
       ),
-      writeFile(
-        "package.json",
-        JSON.stringify({ name: "test-project" }),
-      ),
+      writeFile("package.json", JSON.stringify({ name: "test-project" })),
     ];
 
     const result = materializeDependencies({
@@ -148,8 +143,7 @@ describe("dependency materializer", () => {
 
     const root = result.find(
       (operation) =>
-        operation.type === "write-file" &&
-        operation.path === "package.json",
+        operation.type === "write-file" && operation.path === "package.json",
     );
 
     if (root?.type !== "write-file") {
@@ -164,9 +158,7 @@ describe("dependency materializer", () => {
   });
 
   it("rejeita package.json inválido", () => {
-    const operations = [
-      writeFile("package.json", "{ invalid json"),
-    ];
+    const operations = [writeFile("package.json", "{ invalid json")];
 
     expect(() =>
       materializeDependencies({

@@ -38,8 +38,9 @@ export function prepareProject(input: EngineInput): PreparedProject {
     summary: {
       selectedComponents: plan.selectedComponents.length,
       resolvedComponents: plan.resolvedComponents.length,
-      files: plan.operations.filter((operation) => operation.type === "write-file")
-        .length,
+      files: plan.operations.filter(
+        (operation) => operation.type === "write-file",
+      ).length,
       dependencies:
         installOperation?.type === "install-dependencies"
           ? Object.keys(installOperation.dependencies).length

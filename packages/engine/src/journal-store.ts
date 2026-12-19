@@ -21,13 +21,24 @@ const JOURNAL_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const JOURNAL_STATUSES = new Set<JournalStatus>([
-  "pending", "running", "failed", "rolling-back",
-  "completed", "rolled-back", "rollback-failed", "recovery-required",
+  "pending",
+  "running",
+  "failed",
+  "rolling-back",
+  "completed",
+  "rolled-back",
+  "rollback-failed",
+  "recovery-required",
 ]);
 
 const OPERATION_STATUSES = new Set<JournalOperationStatus>([
-  "pending", "running", "succeeded", "failed",
-  "rolled-back", "rollback-failed", "skipped",
+  "pending",
+  "running",
+  "succeeded",
+  "failed",
+  "rolled-back",
+  "rollback-failed",
+  "skipped",
 ]);
 
 export class JournalPersistenceError extends Error {
@@ -51,11 +62,7 @@ interface JournalFileHandle {
 export interface JournalStoreFileSystem {
   lstat(path: string): ReturnType<typeof lstat>;
   mkdir(path: string): ReturnType<typeof mkdir>;
-  open(
-    path: string,
-    flags: string,
-    mode?: number,
-  ): Promise<JournalFileHandle>;
+  open(path: string, flags: string, mode?: number): Promise<JournalFileHandle>;
   rename(oldPath: string, newPath: string): Promise<void>;
   unlink(path: string): Promise<void>;
 }

@@ -2,13 +2,13 @@
 
 Phase 4 adds five packages to the VL-stack catalog.
 
-| Package | Responsibility | Boundary |
-|---|---|---|
-| `core` | Schemas, types, and pure business rules | Framework-independent |
-| `db` | PostgreSQL, Drizzle, and migrations | Server-only |
-| `auth` | Better Auth | Server/web/mobile entry points |
-| `notifications` | Web Push and Expo Push Tokens | Backend delivery |
-| `ui` | Shared components | Separate web and mobile entry points |
+| Package         | Responsibility                          | Boundary                             |
+| --------------- | --------------------------------------- | ------------------------------------ |
+| `core`          | Schemas, types, and pure business rules | Framework-independent                |
+| `db`            | PostgreSQL, Drizzle, and migrations     | Server-only                          |
+| `auth`          | Better Auth                             | Server/web/mobile entry points       |
+| `notifications` | Web Push and Expo Push Tokens           | Backend delivery                     |
+| `ui`            | Shared components                       | Separate web and mobile entry points |
 
 ## Selection
 

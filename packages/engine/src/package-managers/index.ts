@@ -1,12 +1,6 @@
-import type {
-  PackageManager,
-  PackageManagerDefinition,
-} from "./types";
+import type { PackageManager, PackageManagerDefinition } from "./types";
 
-export type {
-  PackageManager,
-  PackageManagerDefinition,
-} from "./types";
+export type { PackageManager, PackageManagerDefinition } from "./types";
 
 const packageManagers: Record<PackageManager, PackageManagerDefinition> = {
   pnpm: {
@@ -45,9 +39,10 @@ export function getPackageManagerDefinition(
   return packageManagers[manager];
 }
 
-export function getInstallCommand(
-  manager: PackageManager,
-): { command: string; args: string[] } {
+export function getInstallCommand(manager: PackageManager): {
+  command: string;
+  args: string[];
+} {
   const definition = getPackageManagerDefinition(manager);
 
   return {

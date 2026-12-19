@@ -7,10 +7,7 @@ import {
   createExecutionJournal,
   transitionExecutionJournal,
 } from "./execution-journal";
-import {
-  loadExecutionJournal,
-  saveExecutionJournal,
-} from "./journal-store";
+import { loadExecutionJournal, saveExecutionJournal } from "./journal-store";
 import type { JournalStoreFileSystem } from "./journal-store";
 import type { ExecutionPlan } from "./types";
 
@@ -53,8 +50,7 @@ function createFileSystem(
   return {
     lstat: nodeFs.lstat,
     mkdir: nodeFs.mkdir,
-    open: async (path, flags, mode) =>
-      nodeFs.open(path, flags, mode),
+    open: async (path, flags, mode) => nodeFs.open(path, flags, mode),
     rename: nodeFs.rename,
     unlink: nodeFs.unlink,
     ...overrides,
@@ -134,13 +130,9 @@ describe("Execution Journal Store - hardening", () => {
   it("permite gravações simultâneas de IDs diferentes", async () => {
     const root = await createProject();
 
-    const first = createExecutionJournal(
-      createPlan(root, "first-journal"),
-    );
+    const first = createExecutionJournal(createPlan(root, "first-journal"));
 
-    const second = createExecutionJournal(
-      createPlan(root, "second-journal"),
-    );
+    const second = createExecutionJournal(createPlan(root, "second-journal"));
 
     const firstWriteStarted = deferred();
     const releaseFirstWrite = deferred();
@@ -183,13 +175,9 @@ describe("Execution Journal Store - hardening", () => {
 
     await Promise.all([firstSave, secondSave]);
 
-    expect(
-      await loadExecutionJournal(root, first.id),
-    ).not.toBeNull();
+    expect(await loadExecutionJournal(root, first.id)).not.toBeNull();
 
-    expect(
-      await loadExecutionJournal(root, second.id),
-    ).not.toBeNull();
+    expect(await loadExecutionJournal(root, second.id)).not.toBeNull();
   });
 
   it("rejeita um diário cujo caminho seja um link simbólico", async () => {
@@ -201,18 +189,13 @@ describe("Execution Journal Store - hardening", () => {
 
     await nodeFs.mkdir(directory, { recursive: true });
     await nodeFs.writeFile(externalFile, "{}");
-    await nodeFs.symlink(
-      externalFile,
-      join(directory, `${journal.id}.json`),
+    await nodeFs.symlink(externalFile, join(directory, `${journal.id}.json`));
+
+    await expect(loadExecutionJournal(root, journal.id)).rejects.toThrow(
+      /arquivo regular/i,
     );
 
-    await expect(
-      loadExecutionJournal(root, journal.id),
-    ).rejects.toThrow(/arquivo regular/i);
-
-    expect(
-      await nodeFs.readFile(externalFile, "utf8"),
-    ).toBe("{}");
+    expect(await nodeFs.readFile(externalFile, "utf8")).toBe("{}");
   });
 
   it("rejeita um diretório no lugar do arquivo do diário", async () => {
@@ -221,13 +204,12 @@ describe("Execution Journal Store - hardening", () => {
 
     const directory = join(root, ".vl-stack", "executions");
 
-    await nodeFs.mkdir(
-      join(directory, `${journal.id}.json`),
-      { recursive: true },
-    );
+    await nodeFs.mkdir(join(directory, `${journal.id}.json`), {
+      recursive: true,
+    });
 
-    await expect(
-      loadExecutionJournal(root, journal.id),
-    ).rejects.toThrow(/arquivo regular/i);
+    await expect(loadExecutionJournal(root, journal.id)).rejects.toThrow(
+      /arquivo regular/i,
+    );
   });
 });

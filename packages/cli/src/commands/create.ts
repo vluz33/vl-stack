@@ -8,10 +8,7 @@ import { fileURLToPath } from "node:url";
 import type { Command } from "commander";
 
 import { ProjectConfigSchema } from "@vl-stack/contracts";
-import {
-  generateProject,
-  prepareProject,
-} from "@vl-stack/engine";
+import { generateProject, prepareProject } from "@vl-stack/engine";
 import { loadRegistry } from "@vl-stack/registry";
 
 type PackageManager = "pnpm" | "npm" | "yarn" | "bun";
@@ -36,8 +33,9 @@ function getCatalogPath(): string {
     resolve(currentDirectory, "../../../catalog"),
   ];
 
-  return candidates.find((candidate) => existsSync(candidate))
-    ?? candidates[0]!;
+  return (
+    candidates.find((candidate) => existsSync(candidate)) ?? candidates[0]!
+  );
 }
 
 function defaultScope(name: string): string {
@@ -87,9 +85,7 @@ async function confirmGeneration(): Promise<boolean> {
       "Deseja executar este plano? [s/N] ",
     );
 
-    return ["s", "sim", "y", "yes"].includes(
-      answer.trim().toLowerCase(),
-    );
+    return ["s", "sim", "y", "yes"].includes(answer.trim().toLowerCase());
   } finally {
     terminal.close();
   }
@@ -123,7 +119,9 @@ function initializeGit(projectRoot: string): void {
   console.log("Repositório Git inicializado.");
 }
 
-function printExecutionFailure(result: Awaited<ReturnType<typeof generateProject>>): void {
+function printExecutionFailure(
+  result: Awaited<ReturnType<typeof generateProject>>,
+): void {
   const execution = result.execution;
 
   console.error("");
@@ -149,9 +147,7 @@ function printExecutionFailure(result: Awaited<ReturnType<typeof generateProject
 
   if (execution.status === "recovery-required") {
     console.error(`Persistência: ${execution.persistenceError}`);
-    console.error(
-      `Journal: ${execution.journal.id}`,
-    );
+    console.error(`Journal: ${execution.journal.id}`);
   }
 }
 
@@ -186,10 +182,7 @@ export function registerCreateCommand(program: Command): void {
           presets: [options.preset],
         });
 
-        const projectRoot = resolve(
-          process.cwd(),
-          options.dir ?? name,
-        );
+        const projectRoot = resolve(process.cwd(), options.dir ?? name);
 
         console.log("");
         console.log("VL-stack | Create");
@@ -245,8 +238,7 @@ export function registerCreateCommand(program: Command): void {
         console.log(`  ${config.packageManager} install`);
         console.log("");
       } catch (error) {
-        const message =
-          error instanceof Error ? error.message : String(error);
+        const message = error instanceof Error ? error.message : String(error);
 
         console.error("");
         console.error(`Erro: ${message}`);

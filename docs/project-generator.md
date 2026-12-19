@@ -24,13 +24,13 @@ Provide a project-generation API that connects the catalog and Planner to the tr
 
 ## Returned Summary
 
-| Field | Meaning |
-|---|---|
+| Field                | Meaning                                            |
+| -------------------- | -------------------------------------------------- |
 | `selectedComponents` | Number of references selected in the configuration |
-| `resolvedComponents` | Number of manifests after dependency resolution |
-| `files` | Number of `write-file` operations |
-| `dependencies` | Consolidated production dependencies |
-| `devDependencies` | Consolidated development dependencies |
+| `resolvedComponents` | Number of manifests after dependency resolution    |
+| `files`              | Number of `write-file` operations                  |
+| `dependencies`       | Consolidated production dependencies               |
+| `devDependencies`    | Consolidated development dependencies              |
 
 ## Security and Limitations
 

@@ -23,14 +23,11 @@ function parsePackageJson(
       `package.json inválido em "${path}": ${
         error instanceof Error ? error.message : String(error)
       }`,
+      { cause: error },
     );
   }
 
-  if (
-    typeof parsed !== "object" ||
-    parsed === null ||
-    Array.isArray(parsed)
-  ) {
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
     throw new Error(`package.json inválido em "${path}".`);
   }
 
@@ -46,14 +43,8 @@ function readDependencyGroup(
 
   if (value === undefined) return {};
 
-  if (
-    typeof value !== "object" ||
-    value === null ||
-    Array.isArray(value)
-  ) {
-    throw new Error(
-      `O campo "${group}" em "${path}" precisa ser um objeto.`,
-    );
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new Error(`O campo "${group}" em "${path}" precisa ser um objeto.`);
   }
 
   return value as DependencyMap;
@@ -63,9 +54,7 @@ export function materializeDependencies(
   input: MaterializationInput,
 ): PlanOperation[] {
   const packageFiles = input.operations.filter(
-    (
-      operation,
-    ): operation is Extract<PlanOperation, { type: "write-file" }> =>
+    (operation): operation is Extract<PlanOperation, { type: "write-file" }> =>
       operation.type === "write-file" &&
       operation.path.endsWith("package.json"),
   );
@@ -73,9 +62,7 @@ export function materializeDependencies(
   const declaredDependencies = new Set<string>();
   const declaredDevDependencies = new Set<string>();
 
-  const rootPackage = packageFiles.find(
-    (file) => file.path === "package.json",
-  );
+  const rootPackage = packageFiles.find((file) => file.path === "package.json");
 
   for (const file of packageFiles) {
     const manifest = parsePackageJson(file.content, file.path);
@@ -138,8 +125,7 @@ export function materializeDependencies(
 
   if (rootPackage) {
     return input.operations.map((operation) =>
-      operation.type === "write-file" &&
-      operation.path === "package.json"
+      operation.type === "write-file" && operation.path === "package.json"
         ? rootOperation
         : operation,
     );
