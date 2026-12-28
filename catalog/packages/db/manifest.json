@@ -8,15 +8,15 @@
   "files": [
     {
       "path": "packages/db/package.json",
-      "content": "{\n  \"name\": \"{{project.scope}}/db\",\n  \"version\": \"0.1.0\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"exports\": {\n    \".\": \"./src/index.ts\",\n    \"./schema\": \"./src/schema/index.ts\"\n  },\n  \"scripts\": {\n    \"typecheck\": \"tsc --noEmit\",\n    \"db:generate\": \"drizzle-kit generate\",\n    \"db:migrate\": \"drizzle-kit migrate\",\n    \"db:studio\": \"drizzle-kit studio\"\n  },\n  \"dependencies\": {\n    \"drizzle-orm\": \"^0.44.0\",\n    \"postgres\": \"^3.4.7\"\n  },\n  \"devDependencies\": {\n    \"drizzle-kit\": \"^0.31.0\",\n    \"typescript\": \"^5.9.0\",\n    \"@types/node\": \"^22.0.0\"\n  }\n}"
+      "content": "{\n  \"name\": \"{{project.scope}}/db\",\n  \"version\": \"0.1.0\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"exports\": {\n    \".\": \"./src/index.ts\",\n    \"./schema\": \"./src/schema/index.ts\",\n    \"./schema/auth\": \"./src/schema/auth/index.ts\",\n    \"./schema/app\": \"./src/schema/app/index.ts\"\n  },\n  \"scripts\": {\n    \"typecheck\": \"tsc --noEmit\",\n    \"db:generate\": \"drizzle-kit generate\",\n    \"db:migrate\": \"drizzle-kit migrate\",\n    \"db:studio\": \"drizzle-kit studio\"\n  },\n  \"dependencies\": {\n    \"drizzle-orm\": \"^0.44.0\",\n    \"postgres\": \"^3.4.7\"\n  },\n  \"devDependencies\": {\n    \"drizzle-kit\": \"^0.31.0\",\n    \"typescript\": \"^5.9.0\",\n    \"@types/node\": \"^22.0.0\"\n  }\n}"
     },
     {
       "path": "packages/db/tsconfig.json",
-      "content": "{\n  \"compilerOptions\": { \"target\": \"ES2022\", \"module\": \"ESNext\", \"moduleResolution\": \"Bundler\", \"strict\": true, \"skipLibCheck\": true, \"noEmit\": true, \"verbatimModuleSyntax\": true },\n  \"include\": [\"src/**/*.ts\", \"drizzle.config.ts\"]\n}"
+      "content": "{\n  \"compilerOptions\": {\n    \"target\": \"ES2022\",\n    \"module\": \"ESNext\",\n    \"moduleResolution\": \"Bundler\",\n    \"strict\": true,\n    \"skipLibCheck\": true,\n    \"noEmit\": true,\n    \"verbatimModuleSyntax\": true\n  },\n  \"include\": [\"src/**/*.ts\", \"drizzle.config.ts\"]\n}"
     },
     {
       "path": "packages/db/drizzle.config.ts",
-      "content": "import { defineConfig } from \"drizzle-kit\";\n\nexport default defineConfig({\n  schema: \"./src/schema/index.ts\",\n  out: \"./drizzle\",\n  dialect: \"postgresql\",\n  dbCredentials: { url: process.env.DATABASE_URL ?? \"\" },\n});\n"
+      "content": "import { defineConfig } from \"drizzle-kit\";\n\nconst databaseUrl = process.env.DATABASE_URL;\n\nif (!databaseUrl) {\n  throw new Error(\"DATABASE_URL precisa estar definida para executar o Drizzle Kit.\");\n}\n\nexport default defineConfig({\n  schema: \"./src/schema/**/*.ts\",\n  out: \"./drizzle\",\n  dialect: \"postgresql\",\n  dbCredentials: { url: databaseUrl },\n});\n"
     },
     {
       "path": "packages/db/src/index.ts",
@@ -24,11 +24,19 @@
     },
     {
       "path": "packages/db/src/client.ts",
-      "content": "import { drizzle } from \"drizzle-orm/postgres-js\";\nimport postgres from \"postgres\";\nimport * as schema from \"./schema\";\n\nexport function createDatabase(url: string) {\n  if (!url) throw new Error(\"DATABASE_URL não foi definida.\");\n  const client = postgres(url);\n  return { client, db: drizzle(client, { schema }) };\n}\n"
+      "content": "import { drizzle } from \"drizzle-orm/postgres-js\";\nimport postgres from \"postgres\";\nimport * as schema from \"./schema\";\n\nexport function createDatabase(url: string) {\n  const connectionString = url.trim();\n\n  if (!connectionString) {\n    throw new Error(\"A URL de conexão PostgreSQL não foi definida.\");\n  }\n\n  const client = postgres(connectionString);\n  const db = drizzle(client, { schema });\n\n  return {\n    client,\n    db,\n    close: () => client.end(),\n  };\n}\n"
     },
     {
       "path": "packages/db/src/schema/index.ts",
-      "content": "import { pgTable, text, timestamp, uuid } from \"drizzle-orm/pg-core\";\n\nexport const users = pgTable(\"users\", {\n  id: uuid(\"id\").defaultRandom().primaryKey(),\n  name: text(\"name\").notNull(),\n  email: text(\"email\").notNull().unique(),\n  createdAt: timestamp(\"created_at\", { withTimezone: true }).defaultNow().notNull(),\n});\n"
+      "content": "export * from \"./auth\";\nexport * from \"./app\";\n"
+    },
+    {
+      "path": "packages/db/src/schema/auth/index.ts",
+      "content": "/**\n * Schema reservado às tabelas de autenticação do Better Auth.\n *\n * As definições serão geradas pelo Better Auth CLI após alinharmos a versão\n * instalada e a configuração do adapter Drizzle. Evite criar essas tabelas\n * manualmente para não divergir do schema esperado pelo Better Auth.\n */\nexport {};\n"
+    },
+    {
+      "path": "packages/db/src/schema/app/index.ts",
+      "content": "/**\n * Schema reservado às tabelas próprias do domínio da aplicação.\n * Adicione aqui as tabelas de negócio usando drizzle-orm/pg-core.\n */\nexport {};\n"
     },
     {
       "path": "packages/db/.env.example",
@@ -36,7 +44,7 @@
     },
     {
       "path": "packages/db/README.md",
-      "content": "# DB\n\nCamada de persistência PostgreSQL usando Drizzle ORM e o driver `postgres`.\n\n## Uso\nConfigure `DATABASE_URL` no ambiente da aplicação que instancia o banco e use `createDatabase(url)`. Não importe este pacote em código executado no navegador ou no bundle mobile.\n\n## Scripts\n- `db:generate`: gera migrations a partir do schema.\n- `db:migrate`: aplica migrations.\n- `db:studio`: abre Drizzle Studio.\n\n## Segurança\nNunca exponha `DATABASE_URL` no frontend. A conexão deve ser criada somente no backend/ambiente server.\n"
+      "content": "# Database\n\nCamada compartilhada de persistência PostgreSQL usando Drizzle ORM e o driver `postgres` (postgres-js).\n\n## Organização\n\n- `src/client.ts`: cria o cliente PostgreSQL e a instância Drizzle.\n- `src/schema/auth`: reservado às tabelas geradas para o Better Auth.\n- `src/schema/app`: tabelas próprias do domínio da aplicação.\n- `drizzle/`: migrations SQL geradas pelo Drizzle Kit.\n\nOs schemas de autenticação e de domínio são mantidos separados para evitar que tabelas internas do Better Auth se misturem às tabelas de negócio.\n\n## Uso no servidor\n\n```ts\nimport { createDatabase } from \"@scope/db\";\n\nconst database = createDatabase(process.env.DATABASE_URL ?? \"\");\n\n// database.db: instância Drizzle tipada com os schemas exportados.\n// Ao encerrar o processo, feche o pool:\nawait database.close();\n```\n\nCrie a conexão somente no backend/ambiente server. Não importe este pacote em código executado no navegador ou no bundle mobile.\n\n## Variáveis de ambiente\n\nConfigure `DATABASE_URL` no ambiente que executa o backend. O arquivo `.env.example` contém apenas um exemplo local; nunca versione credenciais reais.\n\n## Scripts\n\n- `db:generate`: gera migrations a partir dos schemas.\n- `db:migrate`: aplica migrations pendentes.\n- `db:studio`: abre o Drizzle Studio.\n\nExecute os scripts no diretório do pacote DB e disponibilize `DATABASE_URL` no ambiente. O Drizzle Kit falha explicitamente quando a variável não está definida.\n\n## Better Auth\n\nAs tabelas de autenticação devem ser geradas pelo Better Auth CLI usando a mesma versão e configuração do Better Auth instalada no projeto. Depois de geradas, mantenha as definições no diretório `src/schema/auth` e configure o adapter Drizzle na camada de autenticação/backend. Este pacote não depende de Better Auth em runtime.\n\n## Segurança e ciclo de vida\n\nNunca exponha `DATABASE_URL` no frontend. O backend deve ser responsável pela conexão e deve chamar `close()` durante o encerramento controlado do processo.\n"
     }
   ],
   "dependencies": [],
@@ -46,6 +54,7 @@
   },
   "devPackageDependencies": {
     "drizzle-kit": "^0.31.0",
-    "typescript": "^5.9.0"
+    "typescript": "^5.9.0",
+    "@types/node": "^22.0.0"
   }
 }
